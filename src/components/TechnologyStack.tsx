@@ -26,6 +26,7 @@ import { FaChevronDown } from "react-icons/fa6";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 
 import GitActivityBand from "./GitActivityBand";
+import type { GitActivitySnapshot } from "@/lib/gitActivity";
 import { LobeAntigravity, LobeCodex, SiClaudecode, SiOpencode } from "./aiIcons";
 
 interface Capability {
@@ -173,7 +174,7 @@ const toolCount = toolkit.reduce((count, group) => count + group.tools.length, 0
  * "How I build" as a spec sheet a recruiter can scan: one card per practice area with recognisable tool
  * logos, then the full toolkit as plain text (findable with Ctrl+F). Cards rise in and their logos follow.
  */
-export default function TechnologyStack() {
+export default function TechnologyStack({ gitActivity }: Readonly<{ gitActivity?: GitActivitySnapshot }>) {
   const ref = useRef<HTMLElement>(null);
   const [ledgerOpen, setLedgerOpen] = useState(false);
 
@@ -250,7 +251,7 @@ export default function TechnologyStack() {
           ))}
         </div>
 
-        <GitActivityBand />
+        <GitActivityBand activity={gitActivity} />
 
         {/* Collapsed by default so the full 81-tool ledger stays inspectable without turning into a wall. */}
         <div className="mt-16" data-ledger>

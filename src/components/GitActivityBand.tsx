@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { FaArrowUpRightFromSquare } from "react-icons/fa6";
 import { SiGithub } from "react-icons/si";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
-import activity from "@/lib/gitActivity.json";
+import type { GitActivitySnapshot } from "@/lib/gitActivity";
+import fallbackActivity from "@/lib/gitActivity.json";
 import { siteConfig } from "@/lib/seo";
 
 const CELL = 10;
@@ -12,6 +13,7 @@ const SPLIT_DOTS = 50;
 const label = "font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.1em]";
 const number = (n: number) => n.toLocaleString("en-US");
 const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Day `index` of the year as a grid cell: one column per week, Sunday on top, like GitHub's own calendar. */
 export function cellOf(index: number, firstWeekday: number) {
@@ -24,18 +26,46 @@ export function radiusOf(count: number, max: number) {
   return count === 0 ? 0.9 : 1.6 + 2.8 * Math.sqrt(count / max);
 }
 
+/** Highest-volume Sunday–Saturday week in the calendar and the month it begins in. */
+export function peakWeek(counts: number[], start: string) {
+  const startDate = new Date(`${start}T00:00:00Z`);
+  const firstWeekday = startDate.getUTCDay();
+  const weeks = new Map<number, { total: number; firstDay: number }>();
+
+  for (let index = 0; index < counts.length; index++) {
+    const { column } = cellOf(index, firstWeekday);
+    const current = weeks.get(column);
+    if (current) {
+      current.total += counts[index];
+    } else {
+      weeks.set(column, { total: counts[index], firstDay: index });
+    }
+  }
+
+  let best = { total: 0, firstDay: 0 };
+  for (const week of weeks.values()) {
+    if (week.total > best.total) best = week;
+  }
+
+  return {
+    total: best.total,
+    month: monthFormat.format(new Date(startDate.getTime() + best.firstDay * 86_400_000)),
+  };
+}
+
 /**
  * A year of GitHub contributions as a halftone dot screen, with the private share stated outright.
  * Day counts include private work; GitHub never says what it was, and neither does this.
  */
-export default function GitActivityBand() {
-  // A snapshot written by `npm run stats:refresh`, so the page never waits on GitHub or needs a token.
-  const { asOf, counts, start, total, privateCount, mergedPrs, privatePrs, repos } = activity;
+export default function GitActivityBand({ activity = fallbackActivity }: Readonly<{ activity?: GitActivitySnapshot }>) {
+  // Backed by a 24h-cached GraphQL fetch (`getGitActivity`) with `gitActivity.json` as fallback.
+  const { asOf, counts, start, total, privateCount, repos } = activity;
   const startDate = new Date(`${start}T00:00:00Z`);
   const firstWeekday = startDate.getUTCDay();
   const columns = cellOf(counts.length - 1, firstWeekday).column + 1;
   const max = Math.max(...counts, 1);
   const busiest = counts.indexOf(max);
+  const peak = peakWeek(counts, start);
   const activeDays = counts.filter(Boolean).length;
   const privateShare = Math.round((privateCount / Math.max(total, 1)) * 100);
   const privateDots = Math.round((privateShare / 100) * SPLIT_DOTS);
@@ -104,7 +134,7 @@ export default function GitActivityBand() {
   // Two short label lines each, so the four cells line up on a phone; `accent` marks the private share.
   const figures = [
     { value: total, text: "Contributions", sub: "Last 12 months" },
-    { value: mergedPrs, text: "PRs merged", sub: `${number(privatePrs)} private`, accent: true },
+    { value: peak.total, text: "Peak week", sub: peak.month, accent: true },
     { value: repos, text: "Repositories", sub: "Last 12 months" },
     { value: Math.round(total / (counts.length / 7)), text: "Per week", sub: "On average" },
   ];

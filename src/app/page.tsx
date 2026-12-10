@@ -8,6 +8,7 @@ import CloudField from "@/components/story/CloudField";
 import { places } from "@/components/story/places";
 import StoryJourney from "@/components/story/StoryJourney";
 import TechnologyStack from "@/components/TechnologyStack";
+import { getGitActivity } from "@/lib/gitActivity";
 import { getPosts, toPostPreview } from "@/lib/posts";
 import { getProjects, toProjectPreview } from "@/lib/projects";
 import { absoluteUrl, createPageMetadata, serializeJsonLd, siteConfig } from "@/lib/seo";
@@ -35,7 +36,7 @@ const profileJsonLd = {
 };
 
 export default async function Home() {
-  const [allProjects, allPosts] = await Promise.all([getProjects(), getPosts()]);
+  const [allProjects, allPosts, gitActivity] = await Promise.all([getProjects(), getPosts(), getGitActivity()]);
   const projects = allProjects.map(toProjectPreview);
   const recentNotes = allPosts.slice(0, 3).map(toPostPreview);
   // Featured on the home page: the pinned projects, or the three latest when none are pinned.
@@ -51,7 +52,7 @@ export default async function Home() {
         <ProjectGallery projects={featured} />
       </CloudField>
 
-      <TechnologyStack />
+      <TechnologyStack gitActivity={gitActivity} />
 
       <RecentNotesSection notes={recentNotes} totalCount={allPosts.length} />
 
