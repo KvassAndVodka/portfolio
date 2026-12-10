@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { cellOf, radiusOf } from "@/components/GitActivityBand";
+import { cellOf, peakWeek, radiusOf } from "@/components/GitActivityBand";
 import activity from "@/lib/gitActivity.json";
 
 test("days fill weeks top to bottom, starting on the first day's weekday", () => {
@@ -21,4 +21,12 @@ test("the snapshot is a whole year whose days add up to its total", () => {
   assert.ok(activity.counts.length >= 365);
   assert.equal(activity.counts.reduce((sum, count) => sum + count, 0), activity.total);
   assert.ok(activity.privatePrs <= activity.mergedPrs && activity.privateCount <= activity.total);
+});
+
+test("peakWeek finds the highest-volume week and its starting month", () => {
+  // 2026-10-02 is Friday: Fri+Sat = 3, next Sun–Sat = 10+20 = 30.
+  assert.deepEqual(peakWeek([1, 2, 10, 20, 0, 0, 0, 0], "2026-10-02"), { total: 30, month: "Oct 2026" });
+  const livePeak = peakWeek(activity.counts, activity.start);
+  assert.ok(livePeak.total >= Math.max(...activity.counts));
+  assert.match(livePeak.month, /^[A-Z][a-z]{2,3} \d{4}$/);
 });
