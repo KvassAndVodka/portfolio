@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { draftSlug, isValidDraftToken, parseDraftInput, parseEditFields, projectSlug, tokenRole } from "@/lib/drafts";
+import { draftSlug, isValidDraftToken, parseDraftInput, parseEditFields, projectSlug, resolvePostSlug, tokenRole } from "@/lib/drafts";
 
 test("draft token check fails closed", () => {
   assert.equal(isValidDraftToken("Bearer s3cret", "s3cret"), true);
@@ -74,4 +74,12 @@ test("a staged edit takes only valid fields, and at least one", () => {
   assert.equal(parseEditFields({ demoUrl: "http://example.com" }), null);
   assert.equal(parseEditFields({ thumbnail: "/etc/passwd" }), null);
   assert.equal(parseEditFields({ thumbnail: "javascript:alert(1)" }), null);
+});
+
+test("resolvePostSlug regenerates from title when empty", () => {
+  assert.equal(resolvePostSlug("  custom-slug  ", "Ignored Title"), "custom-slug");
+  assert.equal(resolvePostSlug("", "Employment, Coding, and Agentic Decay"), "employment-coding-and-agentic-decay");
+  assert.equal(resolvePostSlug("   ", "Employment, Coding, and Agentic Decay"), "employment-coding-and-agentic-decay");
+  assert.equal(resolvePostSlug("", "!!!", "existing-slug"), "existing-slug");
+  assert.match(resolvePostSlug("", "!!!", ""), /^post-[a-z0-9]+$/);
 });

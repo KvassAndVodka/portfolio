@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/require-admin';
 import { applyRevision, revalidateContent, trashPost } from '@/lib/post-ops';
 import { scheduleIndexNow, submitIndexNow, urlsForPost } from '@/lib/indexnow';
+import { resolvePostSlug } from '@/lib/drafts';
 import { getPosts } from '@/lib/posts';
 import { getProjects } from '@/lib/projects';
 import { buildSitemap } from '@/lib/sitemap';
@@ -39,18 +40,7 @@ async function getNextPinnedProjectOrder() {
 export async function createPost(formData: FormData) {
     await requireAdmin();
     const title = formData.get('title') as string;
-    let slug = formData.get('slug') as string;
-    
-    if (!slug) {
-        // Auto-generate slug from title
-        slug = title
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/(^-|-$)+/g, '');
-            
-        // Append timestamp if still empty or to generic (optional, but simple collision avoidance)
-        // For now, let's keep it clean. If duplicate, DB will throw, we can handle it or let it fail for now.
-    }
+    const slug = resolvePostSlug(formText(formData, 'slug'), title);
     const summary = formData.get('summary') as string;
     const content = normalizeNewlines(formData.get('content'));
     const type = formData.get('type') as PostType;
@@ -106,7 +96,9 @@ export async function createPost(formData: FormData) {
     if (status === PostStatus.PUBLISHED) {
         scheduleIndexNow(urlsForPost({ slug, type, showAsBlog }));
     }
-    redirect(type === 'PROJECT' ? '/admin/projects' : '/admin/notes');
+    const requestedRedirect = formText(formData, 'redirectTo');
+    const safeRedirect = requestedRedirect.startsWith('/admin') && !requestedRedirect.startsWith('//') ? requestedRedirect : null;
+    redirect(safeRedirect ?? (type === 'PROJECT' ? '/admin/projects' : '/admin/notes'));
 }
 
 function chosenStatus(requested: FormDataEntryValue | null, current: PostStatus) {
@@ -134,7 +126,9 @@ export async function updatePost(id: string, formData: FormData) {
     await requireAdmin();
     const existingPost = await prisma.post.findUniqueOrThrow({ where: { id } });
     const title = formData.get('title') as string;
-    const slug = existingPost.revisionOfId ? existingPost.slug : formData.get('slug') as string;
+    const slug = existingPost.revisionOfId
+        ? existingPost.slug
+        : resolvePostSlug(formText(formData, 'slug'), title, existingPost.slug);
     const summary = formData.get('summary') as string;
     const content = normalizeNewlines(formData.get('content'));
     const requestedStatus = formData.get('status');
@@ -204,16 +198,29 @@ export async function updatePost(id: string, formData: FormData) {
     revalidatePath('/admin');
     revalidatePath(`/admin/${section}`);
     revalidatePath(`/admin/${section}/${slug}`);
+    if (slug !== existingPost.slug && existingPost.slug) {
+        revalidatePath(`/projects/${existingPost.slug}`);
+        revalidatePath(`/notes/${existingPost.slug}`);
+        revalidatePath(`/admin/${section}/${existingPost.slug}`);
+    }
     revalidatePublicContent();
 
     if (publishRevision) {
         const live = await applyRevision(await prisma.post.findUniqueOrThrow({ where: { id } }));
         revalidateContent(live.slug);
         scheduleIndexNow(urlsForPost(live));
-        redirect(`/admin/${adminSection(live.type)}/${live.slug}`);
+        const requestedRedirect = formText(formData, 'redirectTo');
+        const safeRedirect = requestedRedirect.startsWith('/admin') && !requestedRedirect.startsWith('//') ? requestedRedirect : null;
+        redirect(safeRedirect ?? `/admin/${adminSection(live.type)}/${live.slug}`);
     }
 
     notifyUpdateIndexNow(existingPost, { slug, status, showAsBlog });
+
+    if (slug !== existingPost.slug) {
+        const requestedRedirect = formText(formData, 'redirectTo');
+        const safeRedirect = requestedRedirect.startsWith('/admin') && !requestedRedirect.startsWith('//') ? requestedRedirect : null;
+        redirect(safeRedirect ?? `/admin/${section}/${slug}`);
+    }
 }
 
 export async function deletePost(id: string) {

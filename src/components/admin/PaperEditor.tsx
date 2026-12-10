@@ -13,11 +13,11 @@ import { editorExtensions } from "@/lib/editorExtensions";
 const focusOnMount = (input: HTMLInputElement | null) => input?.focus();
 const label = "font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.1em]";
 const menu = `${label} flex flex-wrap items-center rounded-[8px] bg-[var(--postcard-ink)] p-1 text-[var(--postcard-paper)] shadow-[0_12px_30px_-12px_rgb(0_0_0/50%)]`;
-const menuButton = "min-h-9 rounded-[6px] px-2.5 hover:bg-[color-mix(in_srgb,var(--postcard-paper)_15%,transparent)] aria-pressed:text-[var(--postcard-orange)]";
+const menuButton = "min-h-9 shrink-0 rounded-[6px] px-2.5 hover:bg-[color-mix(in_srgb,var(--postcard-paper)_15%,transparent)] aria-pressed:text-[var(--postcard-orange)]";
 
 const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
-function SelectionMenu({ editor, appendTo }: Readonly<{ editor: Editor; appendTo: () => HTMLElement }>) {
+function FormatControls({ editor }: Readonly<{ editor: Editor }>) {
   const [linking, setLinking] = useState(false);
   const active = useEditorState({
     editor,
@@ -35,25 +35,55 @@ function SelectionMenu({ editor, appendTo }: Readonly<{ editor: Editor; appendTo
     ["Quote", active.quote, () => editor.chain().focus().toggleBlockquote().run()],
     ["Code", active.code, () => editor.chain().focus().toggleCode().run()],
   ];
+
+  if (linking) {
+    return (
+      <form
+        className="flex min-w-0 flex-1 items-center"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const value = new FormData(event.currentTarget).get("href");
+          const href = typeof value === "string" ? value.trim() : "";
+          if (href) editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+          setLinking(false);
+        }}
+      >
+        <input name="href" type="url" required ref={focusOnMount} aria-label="Link address" placeholder="https://…" className="min-h-9 min-w-0 flex-1 bg-transparent px-2 font-sans text-sm normal-case tracking-normal outline-none sm:w-56 sm:flex-none" onKeyDown={(event) => { if (event.key === "Escape") { setLinking(false); editor.commands.focus(); } }} />
+        <button type="submit" className={menuButton}>Add</button>
+        <button type="button" className={menuButton} onClick={() => { setLinking(false); editor.commands.focus(); }}>Cancel</button>
+      </form>
+    );
+  }
+
   return (
-    <BubbleMenu editor={editor} appendTo={appendTo} shouldShow={({ editor: e, from, to }) => from !== to && !e.isActive("table") && !e.isActive("image")} className={menu} role="toolbar" aria-label="Format selection">
-      {linking ? (
-        <form
-          className="flex items-center"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const value = new FormData(event.currentTarget).get("href");
-            const href = typeof value === "string" ? value.trim() : "";
-            if (href) editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
-            setLinking(false);
-          }}
+    <>
+      {buttons.map(([text, pressed, run]) => (
+        <button
+          key={text}
+          type="button"
+          aria-pressed={pressed}
+          className={menuButton}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={run}
         >
-          <input name="href" type="url" required ref={focusOnMount} aria-label="Link address" placeholder="https://…" className="min-h-9 w-56 bg-transparent px-2 font-sans text-sm normal-case tracking-normal outline-none" onKeyDown={(event) => { if (event.key === "Escape") { setLinking(false); editor.commands.focus(); } }} />
-          <button type="submit" className={menuButton}>Add</button>
-        </form>
-      ) : (
-        buttons.map(([text, pressed, run]) => <button key={text} type="button" aria-pressed={pressed} className={menuButton} onClick={run}>{text}</button>)
-      )}
+          {text}
+        </button>
+      ))}
+    </>
+  );
+}
+
+function SelectionMenu({ editor, appendTo }: Readonly<{ editor: Editor; appendTo: () => HTMLElement }>) {
+  return (
+    <BubbleMenu
+      editor={editor}
+      appendTo={appendTo}
+      shouldShow={({ editor: e, from, to }) => from !== to && !e.isActive("table") && !e.isActive("image")}
+      className={`${menu} max-md:hidden pointer-coarse:hidden`}
+      role="toolbar"
+      aria-label="Format selection"
+    >
+      <FormatControls editor={editor} />
     </BubbleMenu>
   );
 }
@@ -120,7 +150,7 @@ function InsertMenu({ editor, onImage, appendTo }: Readonly<{ editor: Editor; on
  * The body of a note or case study, written on the paper sheet. Stores Markdown in a hidden `name` field.
  * The field keeps the original Markdown byte for byte until the body is edited, so opening and saving a post never rewrites it.
  */
-export default function PaperEditor({ name, defaultValue = "", placeholder, onWords }: Readonly<{ name: string; defaultValue?: string; placeholder: string; onWords?: (words: number) => void }>) {
+export default function PaperEditor({ name, defaultValue = "", placeholder, onWords, onChange }: Readonly<{ name: string; defaultValue?: string; placeholder: string; onWords?: (words: number) => void; onChange?: (value: string) => void }>) {
   const [value, setValue] = useState(defaultValue);
   const [source, setSource] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -136,8 +166,10 @@ export default function PaperEditor({ name, defaultValue = "", placeholder, onWo
     editorProps: { attributes: { class: "prose prose-lg article-prose max-w-none min-h-[40vh] outline-none", "aria-label": "Body", "aria-multiline": "true" } },
     onCreate: ({ editor: e }) => onWords?.(countWords(e.getText())),
     onUpdate: ({ editor: e }) => {
-      setValue(e.getMarkdown());
+      const markdown = e.getMarkdown();
+      setValue(markdown);
       onWords?.(countWords(e.getText()));
+      onChange?.(markdown);
     },
   });
 
@@ -154,13 +186,24 @@ export default function PaperEditor({ name, defaultValue = "", placeholder, onWo
         <textarea
           aria-label="Body as Markdown"
           value={value}
-          onChange={(event) => { setValue(event.target.value); onWords?.(countWords(event.target.value)); }}
+          onChange={(event) => {
+            setValue(event.target.value);
+            onWords?.(countWords(event.target.value));
+            onChange?.(event.target.value);
+          }}
           className="min-h-[40vh] w-full resize-y bg-transparent font-mono text-[0.95rem] leading-[1.7] outline-none"
           style={{ fieldSizing: "content" } as React.CSSProperties}
         />
       ) : (
         editor && (
           <>
+            <div
+              role="toolbar"
+              aria-label="Format text"
+              className={`${menu} sticky top-[3.75rem] z-10 -mx-2 mb-4 hidden flex-nowrap overflow-x-auto max-md:flex pointer-coarse:flex`}
+            >
+              <FormatControls editor={editor} />
+            </div>
             <SelectionMenu editor={editor} appendTo={appendTo} />
             <TableMenu editor={editor} appendTo={appendTo} />
             <InsertMenu editor={editor} appendTo={appendTo} onImage={() => setPicking(true)} />

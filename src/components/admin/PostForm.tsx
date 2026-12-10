@@ -1,13 +1,15 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FaArrowLeft, FaArrowUpRightFromSquare, FaImage, FaXmark } from "react-icons/fa6";
 import DateTimeField from "./DateTimeField";
 import MediaPicker from "./MediaPicker";
 import { toast } from "./Toaster";
 import PaperEditor from "./PaperEditor";
+import UnsavedChangesDialog from "./UnsavedChangesDialog";
 
 type ContentType = "BLOG" | "PROJECT";
 
@@ -92,27 +94,52 @@ function isRedirect(error: unknown) {
   return typeof error === "object" && error !== null && "digest" in error && String(error.digest).startsWith("NEXT_REDIRECT");
 }
 
-async function saveForm(action: PostFormProps["action"], formData: FormData, savedMessage: string) {
+function serializeForm(form: HTMLFormElement, ignoreType: boolean, overrides?: Partial<Record<string, string>>): string {
+  const entries = new Map<string, string>();
+  for (const [key, value] of new FormData(form).entries()) {
+    if (typeof value !== "string") continue;
+    entries.set(key, value.replace(/\r\n?/g, "\n"));
+  }
+  if (overrides) {
+    for (const [key, value] of Object.entries(overrides)) {
+      if (value !== undefined) entries.set(key, value.replace(/\r\n?/g, "\n"));
+    }
+  }
+  if (ignoreType) entries.delete("type");
+  for (const [key, value] of entries.entries()) {
+    if (value === "") entries.delete(key);
+  }
+  return JSON.stringify([...entries.entries()].sort(([a], [b]) => a.localeCompare(b)));
+}
+
+async function saveForm(action: PostFormProps["action"], formData: FormData, savedMessage: string): Promise<boolean> {
   try {
     await action(formData);
   } catch (error) {
     if (!isRedirect(error)) {
       toast("Couldn't save. Your text is still here.", { tone: "error" });
-      return;
+      return false;
     }
     toast(savedMessage, { label: "Saved" });
     throw error;
   }
   toast(savedMessage, { label: "Saved" });
+  return true;
 }
 
 export default function PostForm({ initialData, action, submitLabel }: PostFormProps) {
+  const router = useRouter();
   const [type, setType] = useState<ContentType>(initialData?.type || "BLOG");
   const [status, setStatus] = useState<ContentStatus>(initialData?.status || "DRAFT");
   const [showThumbnailPicker, setShowThumbnailPicker] = useState(false);
   const [thumbnail, setThumbnail] = useState(initialData?.thumbnail || "");
   const [words, setWords] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [dirty, setDirty] = useState(false);
+  const [pendingNav, setPendingNav] = useState<{ href: string; internal: boolean } | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const initialSnapshotRef = useRef<string | null>(null);
+  const bypassGuardRef = useRef(false);
   const focusedError = useRef(false);
   const invalid = (name: string) => ({ "aria-invalid": errors[name] ? true : undefined, "aria-errormessage": errors[name] ? `${name}-error` : undefined });
   const isEditing = Boolean(initialData?.id);
@@ -125,13 +152,126 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
   const listPath = `/admin/${copy.path}`;
   const sheetLabel = "font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.1em]";
 
+  useEffect(() => {
+    if (formRef.current && initialSnapshotRef.current === null) {
+      initialSnapshotRef.current = serializeForm(formRef.current, !isEditing);
+    }
+  }, [isEditing]);
+
+  const syncDirty = (overrides?: Partial<Record<string, string>>) => {
+    if (!formRef.current || initialSnapshotRef.current === null) return;
+    setDirty(serializeForm(formRef.current, !isEditing, overrides) !== initialSnapshotRef.current);
+  };
+
+  useEffect(() => {
+    if (!dirty) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (bypassGuardRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    const handleDocumentClick = (event: MouseEvent) => {
+      if (bypassGuardRef.current || event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor || anchor.hasAttribute("download")) return;
+      if (anchor.target && anchor.target !== "_self") return;
+      const url = new URL(anchor.href, window.location.href);
+      if (url.protocol !== "http:" && url.protocol !== "https:") return;
+      const internal = url.origin === window.location.origin;
+      if (internal && url.pathname === window.location.pathname && url.search === window.location.search) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingNav({
+        internal,
+        href: internal ? `${url.pathname}${url.search}${url.hash}` : url.href,
+      });
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    document.addEventListener("click", handleDocumentClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      document.removeEventListener("click", handleDocumentClick, true);
+    };
+  }, [dirty]);
+
+  const navigateTo = (dest: { href: string; internal: boolean }) => {
+    if (dest.internal) router.push(dest.href);
+    else window.location.assign(dest.href);
+  };
+
+  const handleDiscard = () => {
+    if (!pendingNav) return;
+    const dest = pendingNav;
+    bypassGuardRef.current = true;
+    setPendingNav(null);
+    setDirty(false);
+    navigateTo(dest);
+  };
+
+  const handleSaveAndLeave = () => {
+    if (saving || !formRef.current || !pendingNav) return;
+    const form = formRef.current;
+    if (!form.checkValidity()) {
+      setPendingNav(null);
+      requestAnimationFrame(() => form.reportValidity());
+      return;
+    }
+    const dest = pendingNav;
+    const formData = new FormData(form);
+    if (dest.internal && dest.href.startsWith("/admin")) {
+      formData.set("redirectTo", dest.href);
+    }
+    startSaving(async () => {
+      try {
+        const ok = await saveForm(action, formData, savedMessage);
+        if (ok) {
+          if (formRef.current) initialSnapshotRef.current = serializeForm(formRef.current, !isEditing);
+          bypassGuardRef.current = true;
+          setDirty(false);
+          setPendingNav(null);
+          navigateTo(dest);
+        } else {
+          setPendingNav(null);
+        }
+      } catch (error) {
+        if (isRedirect(error)) {
+          bypassGuardRef.current = true;
+          setDirty(false);
+          setPendingNav(null);
+        }
+        throw error;
+      }
+    });
+  };
+
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => {
         event.preventDefault();
         if (saving) return;
-        const formData = new FormData(event.currentTarget);
-        startSaving(() => saveForm(action, formData, savedMessage));
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        startSaving(async () => {
+          try {
+            const ok = await saveForm(action, formData, savedMessage);
+            if (ok && formRef.current) {
+              initialSnapshotRef.current = serializeForm(formRef.current, !isEditing);
+              setDirty(false);
+            }
+          } catch (error) {
+            if (isRedirect(error)) {
+              bypassGuardRef.current = true;
+              setDirty(false);
+            }
+            throw error;
+          }
+        });
       }}
       className="post-form pb-24"
       // Replace the browser's validation bubble with a message under each field, and bring the first problem into view.
@@ -149,7 +289,9 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
       onInputCapture={(event) => {
         const field = event.target as HTMLInputElement;
         if (errors[field.name] && field.validity?.valid) setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => name !== field.name)));
+        syncDirty();
       }}
+      onChangeCapture={() => syncDirty()}
     >
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="thumbnail" value={thumbnail} />
@@ -158,7 +300,10 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
       <div className="sticky top-0 z-20 -mx-4 flex min-h-14 items-center gap-3 border-b border-[var(--line)] bg-[var(--background)] px-4 sm:mx-0 sm:px-0">
         <Link href={listPath} className="admin-icon-button" aria-label={`All ${copy.path}`}><FaArrowLeft aria-hidden="true" /></Link>
         {isEditing ? (
-          <p className={`${sheetLabel} site-muted`}>{copy.label} · {statusOptions.find((o) => o.value === status)?.label}</p>
+          <p className={`${sheetLabel} site-muted`}>
+            {copy.label} · {statusOptions.find((o) => o.value === status)?.label}
+            {dirty && <span className="text-[var(--postcard-orange)]"> · Unsaved</span>}
+          </p>
         ) : (
           <fieldset className="type-switch" data-value={type}>
             <legend className="sr-only">Content type</legend>
@@ -169,6 +314,7 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
             <span className="type-switch-active" aria-hidden="true"><span>Note</span><span>Project</span></span>
           </fieldset>
         )}
+        {!isEditing && dirty && <p className={`${sheetLabel} text-[var(--postcard-orange)]`}>Unsaved</p>}
         <p className={`${sheetLabel} site-muted ml-auto hidden sm:block`} aria-live="polite">{words} words · {Math.max(1, Math.round(words / 230))} min</p>
         {isEditing && initialData?.slug && <a href={publicPath} target="_blank" className="admin-icon-button max-sm:ml-auto" aria-label="Preview public page"><FaArrowUpRightFromSquare aria-hidden="true" /></a>}
         <button type="submit" className="admin-button-primary disabled:opacity-60" disabled={saving} aria-busy={saving}>{saving ? "Saving…" : submitLabel}</button>
@@ -184,7 +330,7 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
         <textarea id="post-summary" {...invalid("summary")} name="summary" rows={1} defaultValue={initialData?.summary} maxLength={320} required placeholder="A one-line summary, shown in lists and link previews" className="mt-5 w-full resize-none bg-transparent text-[1.25rem] leading-[1.6] text-[var(--postcard-muted)] outline-none placeholder:text-[var(--postcard-tear)]" style={{ fieldSizing: "content" } as React.CSSProperties} />
         <FieldError name="summary" message={errors.summary} />
         <div className="mt-12">
-          <PaperEditor name="content" defaultValue={initialData?.content} onWords={setWords} placeholder={copy.bodyPlaceholder} />
+          <PaperEditor name="content" defaultValue={initialData?.content} onWords={setWords} onChange={(next) => syncDirty({ content: next })} placeholder={copy.bodyPlaceholder} />
         </div>
       </article>
 
@@ -238,7 +384,7 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
               {statusOptions.map((option) => (
                 <label key={option.value} className="flex min-h-11 cursor-pointer flex-col justify-start rounded-[8px] border border-[var(--line)] px-4 py-3 transition-colors hover:border-[var(--foreground)] has-[:checked]:border-[var(--foreground)] has-[:checked]:bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]">
                   <span className="flex items-center gap-2 font-semibold">
-                    <input type="radio" name="status" value={option.value} checked={status === option.value} onChange={() => setStatus(option.value)} className="size-4 accent-[var(--postcard-orange)]" />
+                    <input type="radio" name="status" value={option.value} checked={status === option.value} onChange={() => { setStatus(option.value); syncDirty({ status: option.value }); }} className="size-4 accent-[var(--postcard-orange)]" />
                     {option.label}
                   </span>
                   <span className="site-muted mt-1 truncate pl-6 text-sm">{option.description}</span>
@@ -266,12 +412,20 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
             <button type="button" onClick={() => setShowThumbnailPicker(true)} className="group relative grid aspect-[16/9] w-full place-items-center overflow-hidden rounded-[1rem] border border-dashed border-[var(--line-strong)] bg-[var(--surface)] text-sm hover:border-[var(--foreground)]" aria-label={thumbnail ? "Change cover image" : "Add a cover image"}>
               {thumbnail ? <Image src={thumbnail} alt="Current cover image" fill sizes="(min-width: 768px) 36rem, 100vw" unoptimized className="object-cover" /> : <span className="site-muted flex flex-col items-center gap-2 group-hover:text-[var(--foreground)]"><FaImage className="text-xl" aria-hidden="true" />Add a cover image</span>}
             </button>
-            {thumbnail && <button type="button" className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-[var(--background)] shadow-[var(--postcard-shadow)]" onClick={() => setThumbnail("")} aria-label="Remove cover image"><FaXmark aria-hidden="true" /></button>}
+            {thumbnail && <button type="button" className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-[var(--background)] shadow-[var(--postcard-shadow)]" onClick={() => { setThumbnail(""); syncDirty({ thumbnail: "" }); }} aria-label="Remove cover image"><FaXmark aria-hidden="true" /></button>}
           </div>
         </DetailRow>
       </section>
 
-      {showThumbnailPicker && <MediaPicker imagesOnly onSelect={(url) => { setThumbnail(url); setShowThumbnailPicker(false); }} onClose={() => setShowThumbnailPicker(false)} />}
+      {showThumbnailPicker && <MediaPicker imagesOnly onSelect={(url) => { setThumbnail(url); setShowThumbnailPicker(false); syncDirty({ thumbnail: url }); }} onClose={() => setShowThumbnailPicker(false)} />}
+      {pendingNav && (
+        <UnsavedChangesDialog
+          saving={saving}
+          onSaveAndLeave={handleSaveAndLeave}
+          onDiscard={handleDiscard}
+          onStay={() => setPendingNav(null)}
+        />
+      )}
     </form>
   );
 }

@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 export default async function EditProjectPage({ params }: Readonly<{ params: Promise<{ slug: string }> }>) {
   const { slug } = await params;
-  const post = await prisma.post.findUnique({ where: { slug }, include: { revisionOf: { select: { title: true, slug: true, type: true } } } });
+  const post = await prisma.post.findFirst({ where: { OR: [{ slug }, { id: slug }] }, include: { revisionOf: { select: { title: true, slug: true, type: true } } } });
   if (post?.type !== "PROJECT") notFound();
   return (
     <>
