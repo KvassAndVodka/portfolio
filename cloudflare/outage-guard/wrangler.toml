@@ -3,5 +3,6 @@ name = "portfolio-outage-guard"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
+kv_namespaces = [{binding = "SNAPSHOT_KV", id = "8fb20a70ddff450193795357677a51bf"}]
 
 routes = [{ pattern = "portfolio.jmraut.dev/*", zone_name = "jmraut.dev" }]
