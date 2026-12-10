@@ -169,7 +169,6 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       if (bypassGuardRef.current) return;
       event.preventDefault();
-      event.returnValue = "";
     };
 
     const handleDocumentClick = (event: MouseEvent) => {

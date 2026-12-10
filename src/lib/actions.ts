@@ -23,6 +23,25 @@ function formText(formData: FormData, name: string) {
     return typeof value === 'string' ? value : '';
 }
 
+function safeAdminRedirect(formData: FormData, fallback: string) {
+    const requestedRedirect = formText(formData, 'redirectTo');
+    return requestedRedirect.startsWith('/admin') && !requestedRedirect.startsWith('//') ? requestedRedirect : fallback;
+}
+
+function parseOptionalFields(formData: FormData) {
+    return {
+        category: (formData.get('category') as string) || null,
+        isPinned: formData.get('isPinned') === 'on',
+        showAsBlog: formData.get('showAsBlog') === 'on',
+        techStack: (formData.get('techStack') as string)?.split(',').map(s => s.trim()).filter(Boolean) || [],
+        thumbnail: (formData.get('thumbnail') as string) || null,
+        githubUrl: (formData.get('githubUrl') as string) || null,
+        demoUrl: (formData.get('demoUrl') as string) || null,
+        projectUrl: (formData.get('projectUrl') as string) || null,
+        outcome: (formData.get('outcome') as string)?.trim().slice(0, 200) || null,
+    };
+}
+
 function revalidatePublicContent() {
     revalidateTag('projects', 'max');
     revalidateTag('notes', 'max');
@@ -52,15 +71,7 @@ export async function createPost(formData: FormData) {
     const publishedAt = status === PostStatus.SCHEDULED && scheduledFor
         ? new Date(scheduledFor)
         : new Date();
-    const category = (formData.get('category') as string) || null;
-    const isPinned = formData.get('isPinned') === 'on';
-    const showAsBlog  = formData.get('showAsBlog') === 'on';
-    const techStack = (formData.get('techStack') as string)?.split(',').map(s => s.trim()).filter(Boolean) || [];
-    const thumbnail = (formData.get('thumbnail') as string) || null;
-    const githubUrl = (formData.get('githubUrl') as string) || null;
-    const demoUrl = (formData.get('demoUrl') as string) || null;
-    const projectUrl = (formData.get('projectUrl') as string) || null;
-    const outcome = (formData.get('outcome') as string)?.trim().slice(0, 200) || null;
+    const { category, isPinned, showAsBlog, techStack, thumbnail, githubUrl, demoUrl, projectUrl, outcome } = parseOptionalFields(formData);
     const shouldPinProject = type === PostType.PROJECT && isPinned;
     const pinnedOrder = shouldPinProject ? await getNextPinnedProjectOrder() : null;
 
@@ -96,9 +107,7 @@ export async function createPost(formData: FormData) {
     if (status === PostStatus.PUBLISHED) {
         scheduleIndexNow(urlsForPost({ slug, type, showAsBlog }));
     }
-    const requestedRedirect = formText(formData, 'redirectTo');
-    const safeRedirect = requestedRedirect.startsWith('/admin') && !requestedRedirect.startsWith('//') ? requestedRedirect : null;
-    redirect(safeRedirect ?? (type === 'PROJECT' ? '/admin/projects' : '/admin/notes'));
+    redirect(safeAdminRedirect(formData, type === 'PROJECT' ? '/admin/projects' : '/admin/notes'));
 }
 
 function chosenStatus(requested: FormDataEntryValue | null, current: PostStatus) {
@@ -140,15 +149,7 @@ export async function updatePost(id: string, formData: FormData) {
     const publishedAt = status === PostStatus.SCHEDULED && scheduledFor
         ? new Date(scheduledFor)
         : existingPost.publishedAt;
-    const category = (formData.get('category') as string) || null;
-    const isPinned = formData.get('isPinned') === 'on';
-    const showAsBlog = formData.get('showAsBlog') === 'on';
-    const techStack = (formData.get('techStack') as string)?.split(',').map(s => s.trim()).filter(Boolean) || [];
-    const thumbnail = (formData.get('thumbnail') as string) || null;
-    const githubUrl = (formData.get('githubUrl') as string) || null;
-    const demoUrl = (formData.get('demoUrl') as string) || null;
-    const projectUrl = (formData.get('projectUrl') as string) || null;
-    const outcome = (formData.get('outcome') as string)?.trim().slice(0, 200) || null;
+    const { category, isPinned, showAsBlog, techStack, thumbnail, githubUrl, demoUrl, projectUrl, outcome } = parseOptionalFields(formData);
     const shouldPinProject = existingPost.type === PostType.PROJECT && isPinned;
     const wasPinnedProject = existingPost.type === PostType.PROJECT && existingPost.isPinned;
     const pinnedOrder = shouldPinProject
@@ -209,17 +210,13 @@ export async function updatePost(id: string, formData: FormData) {
         const live = await applyRevision(await prisma.post.findUniqueOrThrow({ where: { id } }));
         revalidateContent(live.slug);
         scheduleIndexNow(urlsForPost(live));
-        const requestedRedirect = formText(formData, 'redirectTo');
-        const safeRedirect = requestedRedirect.startsWith('/admin') && !requestedRedirect.startsWith('//') ? requestedRedirect : null;
-        redirect(safeRedirect ?? `/admin/${adminSection(live.type)}/${live.slug}`);
+        redirect(safeAdminRedirect(formData, `/admin/${adminSection(live.type)}/${live.slug}`));
     }
 
     notifyUpdateIndexNow(existingPost, { slug, status, showAsBlog });
 
     if (slug !== existingPost.slug) {
-        const requestedRedirect = formText(formData, 'redirectTo');
-        const safeRedirect = requestedRedirect.startsWith('/admin') && !requestedRedirect.startsWith('//') ? requestedRedirect : null;
-        redirect(safeRedirect ?? `/admin/${section}/${slug}`);
+        redirect(safeAdminRedirect(formData, `/admin/${section}/${slug}`));
     }
 }
 
