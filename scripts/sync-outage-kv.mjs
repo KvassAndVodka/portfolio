@@ -52,13 +52,13 @@ async function fetchEntry(key) {
   return { key, bytes, contentType, sha256 };
 }
 
+function collectUnvisitedAssets(entry, visited) {
+  if (!entry.contentType.includes("text/html") && !entry.contentType.includes("text/css")) return [];
+  return extractAssets(entry.bytes.toString("utf8"), entry.contentType).filter((key) => !visited.has(key));
+}
+
 async function crawlWave(frontier, visited, entries) {
-  const pending = [];
-  for (const key of frontier) {
-    if (!visited.has(key) && !pending.includes(key)) {
-      pending.push(key);
-    }
-  }
+  const pending = [...new Set(frontier.filter((key) => !visited.has(key)))];
   if (pending.length === 0) return entries;
 
   const batch = pending.slice(0, CRAWL_CONCURRENCY);
@@ -67,16 +67,9 @@ async function crawlWave(frontier, visited, entries) {
   const fetched = await Promise.all(batch.map(fetchEntry));
   const nextFrontier = pending.slice(CRAWL_CONCURRENCY);
 
-  for (const entry of fetched) {
-    if (!entry) continue;
-    const { key, bytes, contentType, sha256 } = entry;
-    entries.set(key, { bytes, contentType, sha256 });
-
-    if (contentType.includes("text/html") || contentType.includes("text/css")) {
-      for (const assetKey of extractAssets(bytes.toString("utf8"), contentType)) {
-        if (!visited.has(assetKey)) nextFrontier.push(assetKey);
-      }
-    }
+  for (const entry of fetched.filter(Boolean)) {
+    entries.set(entry.key, { bytes: entry.bytes, contentType: entry.contentType, sha256: entry.sha256 });
+    nextFrontier.push(...collectUnvisitedAssets(entry, visited));
   }
 
   return crawlWave(nextFrontier, visited, entries);
