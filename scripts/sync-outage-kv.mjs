@@ -24,6 +24,10 @@ async function getSitemapPaths() {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => normalizeKey(match[1]));
 }
 
+function isScannable(contentType) {
+  return contentType.includes("text/html") || contentType.includes("text/css") || contentType.includes("javascript");
+}
+
 function extractAssets(text, contentType) {
   const keys = [];
   if (contentType.includes("text/html")) {
@@ -34,6 +38,11 @@ function extractAssets(text, contentType) {
   } else if (contentType.includes("text/css")) {
     for (const match of text.matchAll(/url\(\s*["']?(\/_next\/static\/[^"'\s)]+)["']?\s*\)/g)) {
       keys.push(normalizeKey(match[1]));
+    }
+  } else if (contentType.includes("javascript")) {
+    for (const match of text.matchAll(/["']((?:\/_next\/)?static\/(?:chunks|media)\/[a-zA-Z0-9._-]+\.(?:js|mjs|css|woff2|png|svg))["']/g)) {
+      const assetPath = match[1].startsWith("static/") ? `/_next/${match[1]}` : match[1];
+      keys.push(normalizeKey(assetPath));
     }
   }
   return keys;
@@ -53,7 +62,7 @@ async function fetchEntry(key) {
 }
 
 function collectUnvisitedAssets(entry, visited) {
-  if (!entry.contentType.includes("text/html") && !entry.contentType.includes("text/css")) return [];
+  if (!isScannable(entry.contentType)) return [];
   return extractAssets(entry.bytes.toString("utf8"), entry.contentType).filter((key) => !visited.has(key));
 }
 
@@ -76,7 +85,7 @@ async function crawlWave(frontier, visited, entries) {
 }
 
 async function crawl(seedPaths) {
-  return crawlWave(seedPaths, new Set(), new Map());
+  return crawlWave([...seedPaths], new Set(), new Map());
 }
 
 function kvConfig() {
