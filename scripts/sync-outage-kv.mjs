@@ -8,6 +8,7 @@ const bulkFile = bulkArgIndex !== -1 ? process.argv[bulkArgIndex + 1] : null;
 const FIXED_PATHS = ["/", "/robots.txt", "/llms.txt", "/llms-full.txt", "/resume.pdf", "/opengraph-image", "/icon.svg", "/sitemap.xml"];
 const MANIFEST_KEY = "_manifest";
 const UPLOAD_BATCH_SIZE = 50;
+const CRAWL_CONCURRENCY = 5;
 
 function normalizeKey(rawUrl) {
   const url = new URL(rawUrl, SITE_URL);
@@ -38,35 +39,51 @@ function extractAssets(text, contentType) {
   return keys;
 }
 
-async function crawl(seedPaths) {
-  const queue = [...seedPaths];
-  const visited = new Set();
-  const entries = new Map();
+async function fetchEntry(key) {
+  const res = await fetch(`${SITE_URL}${key}`);
+  if (!res.ok) {
+    console.warn(`Skipping ${key}: HTTP ${res.status}`);
+    return null;
+  }
 
-  while (queue.length > 0) {
-    const key = queue.shift();
-    if (visited.has(key)) continue;
-    visited.add(key);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  const contentType = res.headers.get("content-type") || "application/octet-stream";
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  return { key, bytes, contentType, sha256 };
+}
 
-    const res = await fetch(`${SITE_URL}${key}`);
-    if (!res.ok) {
-      console.warn(`Skipping ${key}: HTTP ${res.status}`);
-      continue;
+async function crawlWave(frontier, visited, entries) {
+  const pending = [];
+  for (const key of frontier) {
+    if (!visited.has(key) && !pending.includes(key)) {
+      pending.push(key);
     }
+  }
+  if (pending.length === 0) return entries;
 
-    const bytes = Buffer.from(await res.arrayBuffer());
-    const contentType = res.headers.get("content-type") || "application/octet-stream";
-    const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const batch = pending.slice(0, CRAWL_CONCURRENCY);
+  for (const key of batch) visited.add(key);
+
+  const fetched = await Promise.all(batch.map(fetchEntry));
+  const nextFrontier = pending.slice(CRAWL_CONCURRENCY);
+
+  for (const entry of fetched) {
+    if (!entry) continue;
+    const { key, bytes, contentType, sha256 } = entry;
     entries.set(key, { bytes, contentType, sha256 });
 
     if (contentType.includes("text/html") || contentType.includes("text/css")) {
       for (const assetKey of extractAssets(bytes.toString("utf8"), contentType)) {
-        if (!visited.has(assetKey)) queue.push(assetKey);
+        if (!visited.has(assetKey)) nextFrontier.push(assetKey);
       }
     }
   }
 
-  return entries;
+  return crawlWave(nextFrontier, visited, entries);
+}
+
+async function crawl(seedPaths) {
+  return crawlWave(seedPaths, new Set(), new Map());
 }
 
 function kvConfig() {
@@ -116,6 +133,15 @@ function buildBulkPayload(entries) {
   return records;
 }
 
+async function uploadBatch(batch) {
+  const res = await kvRequest("/bulk", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(batch),
+  });
+  if (!res.ok) throw new Error(`KV bulk upload failed: HTTP ${res.status} ${await res.text()}`);
+}
+
 async function syncToKv(entries) {
   const prevManifest = await readManifest();
   const nextManifest = {};
@@ -132,20 +158,18 @@ async function syncToKv(entries) {
   console.log(`Diff: ${changed.length} changed/added, ${removed.length} removed.`);
   if (changed.length === 0 && removed.length === 0) return;
 
+  const batches = [];
   for (let i = 0; i < changed.length; i += UPLOAD_BATCH_SIZE) {
-    const batch = changed.slice(i, i + UPLOAD_BATCH_SIZE).map(({ key, bytes, contentType, sha256 }) => ({
-      key,
-      value: bytes.toString("base64"),
-      base64: true,
-      metadata: { contentType, sha256 },
-    }));
-    const res = await kvRequest("/bulk", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(batch),
-    });
-    if (!res.ok) throw new Error(`KV bulk upload failed: HTTP ${res.status} ${await res.text()}`);
+    batches.push(
+      changed.slice(i, i + UPLOAD_BATCH_SIZE).map(({ key, bytes, contentType, sha256 }) => ({
+        key,
+        value: bytes.toString("base64"),
+        base64: true,
+        metadata: { contentType, sha256 },
+      })),
+    );
   }
+  await Promise.all(batches.map(uploadBatch));
 
   if (removed.length > 0) {
     const res = await kvRequest("/bulk/delete", {

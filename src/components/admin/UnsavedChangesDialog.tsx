@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { FaXmark } from "react-icons/fa6";
 
 type UnsavedChangesDialogProps = Readonly<{
@@ -21,6 +21,16 @@ export default function UnsavedChangesDialog({ saving, onSaveAndLeave, onDiscard
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleBackdropClick = (event: MouseEvent) => {
+      if (event.target === dialog && !saving) onStay();
+    };
+    dialog.addEventListener("click", handleBackdropClick);
+    return () => dialog.removeEventListener("click", handleBackdropClick);
+  }, [saving, onStay]);
+
   return (
     <dialog
       ref={dialogRef}
@@ -30,9 +40,6 @@ export default function UnsavedChangesDialog({ saving, onSaveAndLeave, onDiscard
       onCancel={(event) => {
         event.preventDefault();
         if (!saving) onStay();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !saving) onStay();
       }}
     >
       <header className="flex items-start justify-between gap-4 px-6 pt-6">
