@@ -126,6 +126,16 @@ export function projectSlug(title: string) {
     .replace(/-$/, "");
 }
 
+export function resolvePostSlug(rawSlug: string | null | undefined, title: string, fallback?: string) {
+  const explicit = typeof rawSlug === "string" ? rawSlug.trim() : "";
+  if (explicit) return explicit;
+  const generated = projectSlug(title);
+  if (generated) return generated;
+  const existing = fallback?.trim();
+  if (existing) return existing;
+  return `post-${Date.now().toString(36)}`;
+}
+
 /** A media library path, or an https link: the forms a thumbnail can take. */
 function picture(value: unknown) {
   if (value === undefined || value === null || value === "") return undefined;

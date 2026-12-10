@@ -56,7 +56,8 @@ export default function NotesManager({ notes, initialStatus }: NotesManagerProps
         <ol aria-label="Notes" className="admin-list-swap" key={status}>
           {filtered.map((note, index) => {
             const words = note.content.trim().split(/\s+/).filter(Boolean).length;
-            const editPath = note.type === "PROJECT" ? `/admin/projects/${note.slug}` : `/admin/notes/${note.slug}`;
+            const editSegment = note.slug || note.id;
+            const editPath = note.type === "PROJECT" ? `/admin/projects/${editSegment}` : `/admin/notes/${editSegment}`;
             return (
               <li key={note.id} data-reveal className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-[var(--line)] py-7 md:grid-cols-[3rem_minmax(0,1fr)_auto]">
                 <span className="admin-index pt-1.5">{pad(index + 1)}</span>
@@ -74,7 +75,7 @@ export default function NotesManager({ notes, initialStatus }: NotesManagerProps
                 </div>
                 <div className="col-start-2 flex items-center gap-1 md:col-start-auto md:self-start">
                   <Link href={editPath} className="admin-button-secondary">Edit</Link>
-                  <a href={`/notes/${note.slug}`} target="_blank" className="admin-icon-button" aria-label={`Preview ${note.title} (opens in a new tab)`}><FaArrowUpRightFromSquare aria-hidden="true" /></a>
+                  {note.slug && <a href={`/notes/${note.slug}`} target="_blank" className="admin-icon-button" aria-label={`Preview ${note.title} (opens in a new tab)`}><FaArrowUpRightFromSquare aria-hidden="true" /></a>}
                   {note.type === "BLOG" && <MoveToTrashButton id={note.id} />}
                 </div>
               </li>

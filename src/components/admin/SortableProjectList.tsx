@@ -131,7 +131,7 @@ function SortableRow({ project, position, disabled }: SortableRowProps) {
       <button type="button" {...attributes} {...listeners} disabled={disabled} className="admin-icon-button cursor-grab active:cursor-grabbing" aria-label={`Move ${project.title}`}><FaGripVertical aria-hidden="true" /></button>
       <span className="admin-index w-8">{pad(position)}</span>
       <div className="min-w-0 flex-1"><p className="truncate font-semibold">{project.title}</p><p className={`admin-status admin-status-${project.status.toLowerCase()} mt-1`}>{project.status.toLowerCase()}</p></div>
-      <Link href={`/admin/projects/${project.slug}`} className="admin-button-secondary">Edit</Link>
+      <Link href={`/admin/projects/${project.slug || project.id}`} className="admin-button-secondary">Edit</Link>
     </li>
   );
 }
@@ -146,7 +146,7 @@ function ProjectRow({ project, position }: Readonly<{ project: Project; position
         <div className="admin-label site-muted hidden aspect-[4/3] w-20 place-items-center rounded-[2px] border border-dashed border-[var(--line-strong)] !text-[0.5625rem] md:grid">No image</div>
       )}
       <div className="min-w-0">
-        <Link href={`/admin/projects/${project.slug}`} className="text-[clamp(1.2rem,2vw,1.55rem)] font-[620] leading-tight tracking-[-0.03em] hover:text-[var(--accent)]">{project.title}</Link>
+        <Link href={`/admin/projects/${project.slug || project.id}`} className="text-[clamp(1.2rem,2vw,1.55rem)] font-[620] leading-tight tracking-[-0.03em] hover:text-[var(--accent)]">{project.title}</Link>
         {project.summary && <p className="site-muted mt-2 line-clamp-2 max-w-[65ch] leading-[1.7]">{project.summary}</p>}
         <p className="admin-label site-muted mt-3 flex flex-wrap gap-x-3 gap-y-1">
           <span className={`admin-status admin-status-${project.status.toLowerCase()}`}>{project.status.toLowerCase()}</span>
@@ -157,9 +157,9 @@ function ProjectRow({ project, position }: Readonly<{ project: Project; position
         </p>
       </div>
       <div className="col-start-2 flex items-center gap-1 md:col-start-auto md:self-start">
-        <Link href={`/admin/projects/${project.slug}`} className="admin-button-secondary">Edit</Link>
+        <Link href={`/admin/projects/${project.slug || project.id}`} className="admin-button-secondary">Edit</Link>
         <form action={async () => { await toggleProjectPin(project.id); toast(project.isPinned ? `${project.title} is off the home page` : `${project.title} is on the home page`, { label: "Home page" }); }}><button type="submit" aria-pressed={project.isPinned} className={`admin-icon-button ${project.isPinned ? "!text-[var(--accent)]" : ""}`} aria-label={project.isPinned ? `Remove ${project.title} from the home page` : `Feature ${project.title} on the home page`}><FaThumbtack aria-hidden="true" /></button></form>
-        <a href={`/projects/${project.slug}`} target="_blank" className="admin-icon-button" aria-label={`Preview ${project.title} (opens in a new tab)`}><FaArrowUpRightFromSquare aria-hidden="true" /></a>
+        {project.slug && <a href={`/projects/${project.slug}`} target="_blank" className="admin-icon-button" aria-label={`Preview ${project.title} (opens in a new tab)`}><FaArrowUpRightFromSquare aria-hidden="true" /></a>}
         <MoveToTrashButton id={project.id} />
       </div>
     </li>
