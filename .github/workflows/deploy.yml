@@ -284,6 +284,20 @@ jobs:
             echo "::warning::IndexNow returned HTTP $HTTP_CODE"
           fi
 
+      - name: Sync Outage KV Snapshot
+        if: success()
+        continue-on-error: true
+        env:
+          CLOUDFLARE_ACCOUNT_ID: "48f4fad600b9354518c7fe1a755cd487"
+          CLOUDFLARE_KV_NAMESPACE_ID: "8fb20a70ddff450193795357677a51bf"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN secret is not set; skipping KV snapshot sync."
+            exit 0
+          fi
+          node scripts/sync-outage-kv.mjs
+
       - name: Retire Tailscale Funnel Container
         if: success()
         run: |
