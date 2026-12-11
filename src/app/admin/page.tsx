@@ -1,10 +1,9 @@
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { FaArrowUpRightFromSquare } from "react-icons/fa6";
-import AnalyticsChart from "@/components/admin/AnalyticsChart";
+import AdminRangeDeck, { type RangeDays, type RangeSlot } from "@/components/admin/AdminRangeDeck";
 import TopPagesTable from "@/components/admin/TopPagesTable";
 import VisitorCountryMap from "@/components/admin/VisitorCountryMap";
-import VisitorStatsCards from "@/components/admin/VisitorStatsCards";
 import { getContentHealth, getDailyVisits, getTopPages, getTrafficSources, getVisitorCountries, getVisitorStats } from "@/lib/analytics";
 import { prisma } from "@/lib/prisma";
 import { siteConfig } from "@/lib/seo";
@@ -23,17 +22,31 @@ function today() {
   return { greeting: `Good ${part}`, date };
 }
 
-export default async function AdminDashboard() {
+const RANGE_OPTIONS: readonly RangeDays[] = [7, 30, 90];
+
+async function loadRangeAnalytics(days: RangeDays) {
+  const [stats, topPages, sources, countries] = await Promise.all([
+    getVisitorStats(days),
+    getTopPages(6, days),
+    getTrafficSources(6, days),
+    getVisitorCountries(days),
+  ]);
+  return { days, stats, topPages, sources, countries };
+}
+
+export default async function AdminDashboard({
+  searchParams,
+}: Readonly<{ searchParams?: Promise<{ days?: string }> }>) {
+  const rawDays = Number((await searchParams)?.days);
+  const days: RangeDays = rawDays === 7 || rawDays === 90 ? rawDays : 30;
+
   // Preview mode only skips sign-in; the desk still reads the local database, like the editor pages do.
-  const [posts, drafts, stats, dailyVisits, topPages, sources, countries, health] = await Promise.all([
+  const [posts, drafts, health, dailyVisits90, ...ranges] = await Promise.all([
     prisma.post.findMany({ where: { deletedAt: null }, orderBy: { updatedAt: "desc" }, take: 6 }),
     prisma.post.findMany({ where: { deletedAt: null, status: "DRAFT" }, orderBy: { updatedAt: "desc" }, take: 3 }),
-    getVisitorStats(30),
-    getDailyVisits(30),
-    getTopPages(6, 30),
-    getTrafficSources(6, 30),
-    getVisitorCountries(30),
     getContentHealth(),
+    getDailyVisits(90),
+    ...RANGE_OPTIONS.map(loadRangeAnalytics),
   ]);
 
   const { greeting, date } = today();
@@ -43,28 +56,49 @@ export default async function AdminDashboard() {
     { label: "Missing thumbnails", value: health.missingImages, href: "/admin/projects?health=thumbnail" },
     { label: "Projects without links", value: health.missingProjectLinks, href: "/admin/projects?health=links" },
   ];
-  return (
+
+  const buildSlot = (range: Awaited<ReturnType<typeof loadRangeAnalytics>>): RangeSlot => ({
+    kpis: { ...range.stats, drafts: health.drafts },
+    analytics: (
+      <>
+        <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
+          <TopPagesTable pages={range.topPages} />
+
+          <section aria-labelledby="sources-heading">
+            <h2 id="sources-heading" className="admin-section-title pb-4" title="The site a visit came from, or the ?ref= tag on the link">Sources</h2>
+            {range.sources.length > 0 ? (
+              <ol className="border-t border-[var(--line)]">
+                {range.sources.map((item, index) => (
+                  <li key={item.source} className="grid min-h-12 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-[var(--line)] text-sm">
+                    <span className="admin-index">{pad(index + 1)}</span>
+                    <span className="truncate font-mono text-[0.8125rem]">{item.source}</span>
+                    <span data-count={item.visitors} data-count-key={`source-${item.source}`} className="site-muted font-mono text-[0.8125rem] tabular-nums">{item.visitors.toLocaleString()}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="site-muted border-t border-[var(--line)] py-6 text-sm">No sources yet. Visits from other sites, and links tagged <code className="font-mono">?ref=name</code>, appear here.</p>
+            )}
+          </section>
+        </div>
+
+        <VisitorCountryMap countries={range.countries} />
+      </>
+    ),
+  });
+
+  const slots: Record<RangeDays, RangeSlot> = {
+    7: buildSlot(ranges[0]),
+    30: buildSlot(ranges[1]),
+    90: buildSlot(ranges[2]),
+  };
+
+  const editorialRail = (
     <>
-      <header className="flex flex-col gap-6 pb-10 pt-12 md:flex-row md:items-end md:justify-between md:pt-16">
-        <div data-reveal>
-          <p className="admin-label text-[var(--accent)]">Desk · {date} · last 30 days</p>
-          <h1 className="admin-page-title mt-4">{greeting}, {firstName}</h1>
-        </div>
-        <div data-reveal className="flex flex-wrap gap-2">
-          <Link href="/admin/create?type=BLOG" className="admin-button-primary">New note</Link>
-          <Link href="/admin/create?type=PROJECT" className="admin-button-secondary">New project</Link>
-          <Link href="/" target="_blank" className="admin-button-secondary">View site<FaArrowUpRightFromSquare aria-hidden="true" className="text-[0.75em]" /></Link>
-        </div>
-      </header>
-
-      <section data-reveal aria-label="Last 30 days">
-        <VisitorStatsCards {...stats} drafts={health.drafts} />
-      </section>
-
       {drafts.length > 0 && (
-        <section aria-labelledby="waiting-heading" className="pt-12">
+        <section aria-labelledby="waiting-heading">
           <h2 id="waiting-heading" className="admin-section-title pb-4">Waiting for review</h2>
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="space-y-4">
             {drafts.map((draft) => (
               <li key={draft.id} data-reveal className="admin-panel flex flex-col p-6">
                 <p className="admin-label site-muted">{draft.type === "PROJECT" ? "Project" : draft.category || "Note"} · edited {formatDistanceToNow(draft.updatedAt, { addSuffix: true })}</p>
@@ -77,64 +111,56 @@ export default async function AdminDashboard() {
         </section>
       )}
 
-      <div className="space-y-12 pt-12">
-        <AnalyticsChart data={dailyVisits} />
-        <VisitorCountryMap countries={countries} />
-      </div>
-
-      <div className="grid gap-x-12 gap-y-14 py-14 lg:grid-cols-2">
-        <TopPagesTable pages={topPages} />
-
-        <section aria-labelledby="sources-heading">
-          <h2 id="sources-heading" className="admin-section-title pb-4" title="The site a visit came from, or the ?ref= tag on the link">Sources</h2>
-          {sources.length > 0 ? (
-            <ol className="border-t border-[var(--line)]">
-              {sources.map((item, index) => (
-                <li key={item.source} className="grid min-h-12 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-[var(--line)] text-sm">
-                  <span className="admin-index">{pad(index + 1)}</span>
-                  <span className="truncate font-mono text-[0.8125rem]">{item.source}</span>
-                  <span className="site-muted font-mono text-[0.8125rem] tabular-nums">{item.visitors.toLocaleString()}</span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="site-muted border-t border-[var(--line)] py-6 text-sm">No sources yet. Visits from other sites, and links tagged <code className="font-mono">?ref=name</code>, appear here.</p>
-          )}
-        </section>
-
-        <section aria-labelledby="recent-heading">
-          <h2 id="recent-heading" className="admin-section-title pb-4">Recently edited</h2>
-          {posts.length > 0 ? (
-            <ol className="border-t border-[var(--line)]">
-              {posts.map((post, index) => (
-                <li key={post.id} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-[var(--line)] py-4">
-                  <span className="admin-index pt-0.5">{pad(index + 1)}</span>
-                  <Link href={editPath(post)} className="truncate font-semibold hover:text-[var(--accent)]">{post.title}</Link>
-                  <span className={`admin-status admin-status-${post.status.toLowerCase()} col-start-2`}>
-                    {post.status.toLowerCase()} · {formatDistanceToNow(post.updatedAt, { addSuffix: true })}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="site-muted border-t border-[var(--line)] py-8">Nothing here yet. Create a project or start a note.</p>
-          )}
-        </section>
-
-        <section aria-labelledby="tidy-heading">
-          <h2 id="tidy-heading" className="admin-section-title pb-4">To tidy</h2>
-          <ul className="border-t border-[var(--line)] text-sm">
-            {tidy.map((item) => (
-              <li key={item.label}>
-                <Link href={item.href} className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--line)] hover:text-[var(--accent)]">
-                  <span>{item.label}</span>
-                  <span className={`admin-index ${item.value === 0 ? "!text-[var(--muted)]" : ""}`}>{pad(item.value)}</span>
-                </Link>
+      <section aria-labelledby="recent-heading">
+        <h2 id="recent-heading" className="admin-section-title pb-4">Recently edited</h2>
+        {posts.length > 0 ? (
+          <ol className="border-t border-[var(--line)]">
+            {posts.map((post, index) => (
+              <li key={post.id} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-[var(--line)] py-4">
+                <span className="admin-index pt-0.5">{pad(index + 1)}</span>
+                <Link href={editPath(post)} className="truncate font-semibold hover:text-[var(--accent)]">{post.title}</Link>
+                <span className={`admin-status admin-status-${post.status.toLowerCase()} col-start-2`}>
+                  {post.status.toLowerCase()} · {formatDistanceToNow(post.updatedAt, { addSuffix: true })}
+                </span>
               </li>
             ))}
-          </ul>
-        </section>
-      </div>
+          </ol>
+        ) : (
+          <p className="site-muted border-t border-[var(--line)] py-8">Nothing here yet. Create a project or start a note.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="tidy-heading">
+        <h2 id="tidy-heading" className="admin-section-title pb-4">To tidy</h2>
+        <ul className="border-t border-[var(--line)] text-sm">
+          {tidy.map((item) => (
+            <li key={item.label}>
+              <Link href={item.href} className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--line)] hover:text-[var(--accent)]">
+                <span>{item.label}</span>
+                <span className={`admin-index ${item.value === 0 ? "!text-[var(--muted)]" : ""}`}>{pad(item.value)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+
+  return (
+    <>
+      <header className="flex flex-col gap-6 pb-8 pt-12 md:flex-row md:items-end md:justify-between md:pt-16">
+        <div data-reveal>
+          <p className="admin-label text-[var(--accent)]">Dashboard · {date}</p>
+          <h1 className="admin-page-title mt-4">{greeting}, {firstName}</h1>
+        </div>
+        <div data-reveal className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/create?type=BLOG" className="admin-button-primary">New note</Link>
+          <Link href="/admin/create?type=PROJECT" className="admin-button-secondary">New project</Link>
+          <Link href="/" target="_blank" className="admin-button-secondary">View site<FaArrowUpRightFromSquare aria-hidden="true" className="text-[0.75em]" /></Link>
+        </div>
+      </header>
+
+      <AdminRangeDeck initialDays={days} dailyVisits90={dailyVisits90} slots={slots} editorialRail={editorialRail} />
     </>
   );
 }

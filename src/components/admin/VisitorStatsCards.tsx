@@ -1,6 +1,6 @@
-import Link from "next/link";
+import OdometerNumber from "@/components/admin/OdometerNumber";
 
-type StatsProps = Readonly<{
+export type StatsProps = Readonly<{
   views: number;
   visitors: number;
   contactSubmissions: number;
@@ -29,7 +29,9 @@ export default function VisitorStatsCards(props: StatsProps) {
       {metrics.map((metric) => (
         <div key={metric.label} className="bg-[var(--background)] px-4 py-6 md:px-6">
           <dt className="admin-label site-muted">{metric.label}</dt>
-          <dd className="mt-3 text-[clamp(2rem,3.4vw,2.75rem)] font-[620] leading-none tracking-[-0.035em] tabular-nums">{metric.value.toLocaleString()}</dd>
+          <dd className="mt-3 text-[clamp(2rem,3.4vw,2.75rem)] font-[620] leading-none tracking-[-0.035em] tabular-nums">
+            <OdometerNumber value={metric.value} />
+          </dd>
           <dd className="site-muted mt-3 font-mono text-[0.75rem]">{metric.note}</dd>
         </div>
       ))}
@@ -37,7 +39,7 @@ export default function VisitorStatsCards(props: StatsProps) {
         <dt className="admin-label site-muted">Drafts waiting</dt>
         <dd className={`mt-3 text-[clamp(2rem,3.4vw,2.75rem)] font-[620] leading-none tracking-[-0.035em] tabular-nums ${props.drafts > 0 ? "text-[var(--accent)]" : ""}`}>{props.drafts}</dd>
         <dd className="mt-3 font-mono text-[0.75rem]">
-          {props.drafts > 0 ? <Link href="/admin/notes?status=DRAFT" className="text-[var(--accent)] hover:text-[var(--accent-hover)]">Review →</Link> : <span className="site-muted">none</span>}
+          {props.drafts > 0 ? <a href="#waiting-heading" className="text-[var(--accent)] hover:text-[var(--accent-hover)]">Review →</a> : <span className="site-muted">none</span>}
         </dd>
       </div>
     </dl>

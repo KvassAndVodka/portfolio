@@ -16,3 +16,10 @@ test("own site, junk and unsafe tags give no source", () => {
   assert.equal(trafficSource(undefined, "javascript:alert(1)", "portfolio.jmraut.dev"), null);
   assert.equal(trafficSource("<script>", undefined, "x"), null);
 });
+
+test("redirect/mobile hosts collapse to canonical platforms and Access is ignored", () => {
+  assert.equal(trafficSource(undefined, "https://l.facebook.com/l.php?u=x", "portfolio.jmraut.dev"), "facebook.com");
+  assert.equal(trafficSource(undefined, "https://lnkd.in/abc", "portfolio.jmraut.dev"), "linkedin.com");
+  assert.equal(trafficSource(undefined, "https://t.co/xyz", "portfolio.jmraut.dev"), "x.com");
+  assert.equal(trafficSource(undefined, "https://jmraut.cloudflareaccess.com/cdn-cgi/access/login", "portfolio.jmraut.dev"), null);
+});

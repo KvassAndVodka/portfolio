@@ -1,5 +1,6 @@
 import { endOfDay, format, startOfDay, subDays } from "date-fns";
 import { prisma } from "@/lib/prisma";
+import { normalizeTrafficSource } from "@/lib/traffic-source";
 
 const PAGE_VIEW = "page_view";
 
@@ -88,9 +89,20 @@ export async function getTrafficSources(limit = 6, days = 30) {
     by: ["referer", "ipHash"],
     where: { event: PAGE_VIEW, referer: { not: null }, NOT: { referer: { startsWith: "http" } }, createdAt: { gte: startOfDay(subDays(new Date(), days - 1)) } },
   });
-  const visitors = new Map<string, number>();
-  for (const row of rows) if (row.referer) visitors.set(row.referer, (visitors.get(row.referer) ?? 0) + 1);
-  return [...visitors].map(([source, count]) => ({ source, visitors: count })).sort((a, b) => b.visitors - a.visitors).slice(0, limit);
+  const visitors = new Map<string, Set<string>>();
+  let anonIndex = 0;
+  for (const row of rows) {
+    if (!row.referer) continue;
+    const source = normalizeTrafficSource(row.referer);
+    if (!source) continue;
+    const seen = visitors.get(source) ?? new Set<string>();
+    seen.add(row.ipHash ?? `anon-${anonIndex++}`);
+    visitors.set(source, seen);
+  }
+  return [...visitors]
+    .map(([source, seen]) => ({ source, visitors: seen.size }))
+    .sort((a, b) => b.visitors - a.visitors)
+    .slice(0, limit);
 }
 
 export async function getVisitorCountries(days = 30) {
