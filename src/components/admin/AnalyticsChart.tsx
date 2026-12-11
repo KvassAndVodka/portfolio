@@ -162,7 +162,9 @@ export default function AnalyticsChart({ data, days }: Readonly<{ data: DailyVis
   const last = Math.max(0, data.length - 1);
   const winSpan = Math.max(last - targetStart, 1);
   const xTick = (i: number) => (last > 0 ? LEFT + ((i - targetStart) / winSpan) * SPAN : LEFT + SPAN / 2);
-  const labelStep = activeDays <= 10 ? 1 : activeDays <= 35 ? 5 : 15;
+  let labelStep = 15;
+  if (activeDays <= 10) labelStep = 1;
+  else if (activeDays <= 35) labelStep = 5;
   const yTicks = [
     { value: targetMax, y: TOP },
     { value: targetMax / 2, y: TOP + PLOT_H / 2 },

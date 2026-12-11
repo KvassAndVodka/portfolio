@@ -116,11 +116,8 @@ export default function AdminRangeDeck({
       <section data-reveal aria-label={`Last ${days} days`}>
         <div className="mb-3 flex items-center justify-between gap-4">
           <p className="admin-label site-muted">Last {days} days</p>
-          <div
-            role="group"
-            aria-label="Time range"
-            className="relative grid grid-cols-3 border border-[var(--line)] font-mono text-[0.75rem]"
-          >
+          <fieldset className="relative grid grid-cols-3 border border-[var(--line)] font-mono text-[0.75rem]">
+            <legend className="sr-only">Time range</legend>
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-[var(--accent)] transition-transform duration-500 ease-out motion-reduce:transition-none"
@@ -140,7 +137,7 @@ export default function AdminRangeDeck({
                 </button>
               );
             })}
-          </div>
+          </fieldset>
         </div>
 
         <VisitorStatsCards {...slots[days].kpis} />
