@@ -14,7 +14,7 @@ export default async function NoteOpenGraphImage({ params }: Readonly<{ params: 
     return renderPostOgImage({
       kind: "NOTE",
       slug,
-      title: "Writing & Field Notes",
+      title: "Notes",
       summary: "Notes on software engineering, GIS, data systems, and self-hosted infrastructure.",
       kicker: "Javier Raut",
     });
@@ -25,7 +25,7 @@ export default async function NoteOpenGraphImage({ params }: Readonly<{ params: 
     slug: post.slug,
     title: post.title,
     summary: post.summary,
-    kicker: post.category || "Field note",
+    kicker: post.category || "Note",
     badge: post.readTime,
     date: format(new Date(post.publishedAt), "d MMM yyyy"),
   });

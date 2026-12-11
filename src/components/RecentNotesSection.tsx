@@ -20,7 +20,7 @@ export default function RecentNotesSection({ notes, totalCount }: RecentNotesSec
         <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-[auto_minmax(0,30rem)] lg:justify-between">
           <div>
             <h2 className="section-title" id="recent-notes-heading">
-              Recent field notes<span className="title-dot">.</span>
+              Recent notes<span className="title-dot">.</span>
             </h2>
           </div>
           <div className="grid gap-3">

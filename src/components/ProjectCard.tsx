@@ -2,12 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { FaArrowRight, FaArrowUpRightFromSquare, FaGithub } from "react-icons/fa6";
 
 import AsciiPlate, { PLATE_TONES } from "@/components/AsciiPlate";
 import useScrollReveal from "@/hooks/useScrollReveal";
-import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { formatProjectCategory } from "@/lib/projectCategory";
 import type { ProjectPreview } from "@/lib/projects";
 
@@ -23,135 +21,108 @@ type ProjectCardProps = Readonly<{
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
- * One project as an atlas page, like the home gallery's cards: a mono strip with the figure number,
- * category and year, the picture (screenshot, or the still ASCII plate), then title, summary, tools and links.
+ * Horizontal dossier row for /projects: specs, outcome, stack, and links on the left;
+ * 16:10 screenshot or AsciiPlate on the right.
  */
 export default function ProjectCard({ index, total, position = 0, project }: ProjectCardProps) {
   const liveProjectUrl = project.projectUrl || project.demoUrl;
   const revealRef = useScrollReveal<HTMLElement>({
-    from: { autoAlpha: 0, y: 16 },
-    duration: 0.5,
-    delay: (position % 2) * 0.06,
+    from: { autoAlpha: 0, y: 12 },
+    duration: 0.45,
+    delay: (position % 3) * 0.05,
     start: "top 92%",
   });
-  const tiltRef = useRef<{ x: gsap.QuickToFunc; y: gsap.QuickToFunc } | null>(null);
-
-  useGSAP(() => {
-    const card = revealRef.current;
-    if (!card) return;
-    gsap.set(card, { transformPerspective: 1200 });
-    tiltRef.current = {
-      x: gsap.quickTo(card, "rotateX", { duration: 0.5, ease: "power3.out" }),
-      y: gsap.quickTo(card, "rotateY", { duration: 0.5, ease: "power3.out" }),
-    };
-  });
-
-  // A slight lean toward the pointer, mouse only: decorative, so it follows with momentum rather than snapping.
-  const handlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.pointerType !== "mouse" || prefersReducedMotion()) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    tiltRef.current?.y(((event.clientX - bounds.left) / bounds.width - 0.5) * 3);
-    tiltRef.current?.x(-((event.clientY - bounds.top) / bounds.height - 0.5) * 3);
-  };
-
-  const resetTilt = () => {
-    tiltRef.current?.x(0);
-    tiltRef.current?.y(0);
-  };
 
   return (
     <article
-      className="project-card"
+      className="project-card project-dossier"
       ref={revealRef}
       aria-labelledby={`project-${project.slug}`}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={resetTilt}
     >
-      <header className="project-card-strip">
-        <span className="project-card-figure">
-          Fig. {pad(index + 1)} / {pad(total)}
-        </span>
-        <span className="project-card-category">{formatProjectCategory(project.category)}</span>
-        {project.year && <span className="project-card-year">{project.year}</span>}
-      </header>
+      <div className="project-dossier-content">
+        <p className="project-dossier-meta">
+          <span className="project-dossier-num">{pad(index + 1)}</span>
+          <span>{formatProjectCategory(project.category)}</span>
+          {project.year && <span>{project.year}</span>}
+        </p>
 
-      <Link className="project-card-media" href={`/projects/${project.slug}`} tabIndex={-1} aria-hidden="true">
-        {project.thumbnail ? (
-          <Image
-            src={project.thumbnail}
-            alt=""
-            fill
-            unoptimized
-            sizes="(max-width: 767px) calc(100vw - 2rem), 40rem"
-            className="object-cover"
-          />
-        ) : (
-          <AsciiPlate
-            pattern={index}
-            color={PLATE_TONES[index % PLATE_TONES.length]}
-            className="text-[clamp(4px,0.62vw,8px)] max-md:text-[clamp(4px,1.25vw,7px)]"
-          />
-        )}
-      </Link>
-
-      <div className="project-card-body">
         <h2 id={`project-${project.slug}`}>
           <Link href={`/projects/${project.slug}`}>
             {project.title}
             <span className="title-dot">.</span>
           </Link>
         </h2>
-        <p className="project-card-summary">{project.summary}</p>
 
-        {project.outcome && (
-          <p className="project-card-outcome">
-            <span className="project-card-label">What changed</span>
-            {project.outcome}
-          </p>
-        )}
+        <p className="project-dossier-summary">{project.summary}</p>
 
-        {project.techStack.length > 0 && (
-          <div className="project-card-built">
-            <span className="project-card-label">Built with</span>
-            <ul>
-              {project.techStack.slice(0, 6).map((tool) => (
+        {project.outcome && <p className="project-dossier-outcome">{project.outcome}</p>}
+
+        <div className="project-dossier-footer">
+          {project.techStack.length > 0 && (
+            <ul className="project-dossier-stack" aria-label="Technologies">
+              {project.techStack.slice(0, 5).map((tool) => (
                 <li key={tool}>{tool}</li>
               ))}
             </ul>
-          </div>
-        )}
+          )}
 
-        <nav className="project-card-links" aria-label={`${project.title} links`}>
-          <Link className="postcard-button postcard-button-primary" href={`/projects/${project.slug}`}>
-            Case study
-            <FaArrowRight aria-hidden="true" />
-          </Link>
-          {liveProjectUrl && (
-            <a
-              className="postcard-button"
-              href={liveProjectUrl}
-              aria-label={`${project.title} live project (opens in a new tab)`}
-              rel="noreferrer"
-              target="_blank"
-            >
-              Live
-              <FaArrowUpRightFromSquare aria-hidden="true" />
-            </a>
-          )}
-          {project.githubUrl && (
-            <a
-              className="postcard-button"
-              href={project.githubUrl}
-              aria-label={`${project.title} code on GitHub (opens in a new tab)`}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <FaGithub aria-hidden="true" />
-              Code
-            </a>
-          )}
-        </nav>
+          <nav className="project-dossier-links" aria-label={`${project.title} links`}>
+            <Link className="project-dossier-primary" href={`/projects/${project.slug}`}>
+              Case study
+              <FaArrowRight aria-hidden="true" />
+            </Link>
+            {liveProjectUrl && (
+              <a
+                href={liveProjectUrl}
+                aria-label={`${project.title} live project (opens in a new tab)`}
+                rel="noreferrer"
+                target="_blank"
+              >
+                Live
+                <FaArrowUpRightFromSquare aria-hidden="true" />
+              </a>
+            )}
+            {project.githubUrl && (
+              <a
+                href={project.githubUrl}
+                aria-label={`${project.title} code on GitHub (opens in a new tab)`}
+                rel="noreferrer"
+                target="_blank"
+              >
+                <FaGithub aria-hidden="true" />
+                Code
+              </a>
+            )}
+          </nav>
+        </div>
       </div>
+
+      <Link
+        className="project-dossier-media"
+        href={`/projects/${project.slug}`}
+        tabIndex={-1}
+        aria-hidden="true"
+      >
+        {project.thumbnail ? (
+          <Image
+            src={project.thumbnail}
+            alt=""
+            fill
+            unoptimized
+            sizes="(max-width: 860px) calc(100vw - 2rem), 30rem"
+            className="object-cover"
+          />
+        ) : (
+          <AsciiPlate
+            pattern={index}
+            color={PLATE_TONES[index % PLATE_TONES.length]}
+            className="text-[clamp(4px,0.58vw,7.5px)] max-md:text-[clamp(4px,1.2vw,7px)]"
+          />
+        )}
+        <span className="project-dossier-plate-tag">
+          Fig. {pad(index + 1)} / {pad(total)}
+        </span>
+      </Link>
     </article>
   );
 }

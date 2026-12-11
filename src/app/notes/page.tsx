@@ -23,13 +23,13 @@ export default async function NotesPage() {
   return (
     <div>
       <PageHead
-        labels={["Field notes", `${pad(notes.length)} ${notes.length === 1 ? "entry" : "entries"}`]}
-        title="Technical notes and build logs"
-        lead="Software engineering, data systems, infrastructure, and lessons from active projects."
+        title="Notes"
+        lead="Engineering write-ups, infra notes, and postmortems."
+        meta={`${pad(notes.length)} ${notes.length === 1 ? "entry" : "entries"} · Newest first`}
       />
 
       <section className="page-body">
-        <div className="site-shell max-w-5xl">
+        <div className="site-shell">
           <NotesIndex initialNotes={notes.map(toPostPreview)} />
         </div>
       </section>

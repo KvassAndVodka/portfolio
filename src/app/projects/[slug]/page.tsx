@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import AsciiPlate, { PLATE_TONES } from "@/components/AsciiPlate";
+import HeroContours from "@/components/HeroContours";
 import { markdownComponents } from "@/components/markdownComponents";
 import { FaArrowLeft, FaArrowRight, FaArrowUpRightFromSquare, FaGithub } from "react-icons/fa6";
 
@@ -102,22 +103,30 @@ export default async function ProjectPage({
             ),
           }}
         />
-        <header className="subpage-hero">
-          <div className="site-shell max-w-5xl">
-            <Link className="back-link mb-12" href="/projects">
-              <FaArrowLeft aria-hidden="true" />
-              All projects
-            </Link>
-            <p className="page-head-labels">
-              {figure > 0 && <span>Fig. {pad(figure)} / {pad(projects.length)}</span>}
-              <span>{formatProjectCategory(project.category)}</span>
-              <span>{project.publishedAt.slice(0, 4)}</span>
-            </p>
-            <h1 className="page-title !max-w-[15ch]">
+        <header className="subpage-hero subpage-hero-card">
+          <HeroContours slug={project.slug} />
+          <div className="site-shell relative z-[1] max-w-5xl">
+            <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
+              <Link className="back-link" href="/projects">
+                <FaArrowLeft aria-hidden="true" />
+                All projects
+              </Link>
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+                {figure > 0 && <>Fig. {pad(figure)} / {pad(projects.length)} · </>}
+                {project.publishedAt.slice(0, 4)}
+              </p>
+            </div>
+            <div className="mb-5 flex flex-wrap items-center gap-4">
+              <span className="hero-badge">Case study</span>
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+                {formatProjectCategory(project.category)}
+              </span>
+            </div>
+            <h1 className="page-title !max-w-[20ch]">
               {project.title}
               <span className="title-dot">.</span>
             </h1>
-            <p className="body-large mt-7">{project.summary}</p>
+            <p className="body-large mt-6 max-w-[58ch]">{project.summary}</p>
 
             <div className="project-spec">
               <dl>

@@ -296,7 +296,7 @@ function ProjectShowcaseContent({
         </output>
       ) : (
         <>
-          <div className="project-grid" key={shown.page}>
+          <div className="project-dossier-list" key={shown.page}>
             {shown.items.map((project, position) => (
               <ProjectCard
                 index={availableProjects.indexOf(project)}

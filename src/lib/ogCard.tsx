@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { contourLevels, type Hill } from "@/lib/contours";
+import { contourLevels, seedHills } from "@/lib/contours";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
@@ -39,27 +39,6 @@ function loadFonts() {
     { name: "Geist Mono", data: mono, weight: 600 as const },
   ]);
   return fontPromise;
-}
-
-function hashSlug(slug: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < slug.length; i++) {
-    hash ^= slug.codePointAt(i) ?? 0;
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-export function seedHills(slug: string): Hill[] {
-  const h = hashSlug(slug || "portfolio");
-  const x1 = 880 + (h % 220);
-  const y1 = 170 + ((h >>> 8) % 180);
-  const x2 = 960 + ((h >>> 16) % 190);
-  const y2 = 360 + ((h >>> 24) % 170);
-  return [
-    { x: x1, y: y1, height: 320, spread: 210, stretch: 1.3 },
-    { x: x2, y: y2, height: 210, spread: 150 },
-  ];
 }
 
 export function truncateSummary(text: string, max = 155): string {
