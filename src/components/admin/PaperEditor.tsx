@@ -7,7 +7,9 @@ import { BubbleMenu, FloatingMenu } from "@tiptap/react/menus";
 import { useRef, useState } from "react";
 import { FaCode, FaImage, FaMinus, FaPlus, FaTable } from "react-icons/fa6";
 import MediaPicker from "@/components/admin/MediaPicker";
+import { toast } from "@/components/admin/Toaster";
 import { editorExtensions } from "@/lib/editorExtensions";
+import { extractImageFile, uploadMediaFile } from "@/lib/uploadMedia";
 
 // A stable callback ref runs once, when the link field appears after the person picks "Link".
 const focusOnMount = (input: HTMLInputElement | null) => input?.focus();
@@ -156,15 +158,45 @@ export default function PaperEditor({ name, defaultValue = "", placeholder, onWo
   const [picking, setPicking] = useState(false);
   // Menus live inside the sheet, not on <body>: the admin scrolls an inner container, so body-level menus would stay put while the sheet moves.
   const rootRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<Editor | null>(null);
   const appendTo = () => rootRef.current ?? document.body;
+
+  const insertUploadedImage = async (file: File) => {
+    try {
+      const { url, filename } = await uploadMediaFile(file);
+      editorRef.current?.chain().focus().setImage({ src: url, alt: "" }).run();
+      toast(`${filename} is in the library`, { label: "Uploaded" });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Upload failed", { tone: "error" });
+    }
+  };
 
   const editor = useEditor({
     extensions: [...editorExtensions, Markdown, Placeholder.configure({ placeholder })],
     content: defaultValue,
     contentType: "markdown",
     immediatelyRender: false,
-    editorProps: { attributes: { class: "prose prose-lg article-prose max-w-none min-h-[40vh] outline-none", "aria-label": "Body", "aria-multiline": "true" } },
-    onCreate: ({ editor: e }) => onWords?.(countWords(e.getText())),
+    editorProps: {
+      attributes: { class: "prose prose-lg article-prose max-w-none min-h-[40vh] outline-none", "aria-label": "Body", "aria-multiline": "true" },
+      handlePaste: (_view, event) => {
+        const file = extractImageFile(event.clipboardData);
+        if (!file) return false;
+        event.preventDefault();
+        void insertUploadedImage(file);
+        return true;
+      },
+      handleDrop: (_view, event) => {
+        const file = extractImageFile(event.dataTransfer);
+        if (!file) return false;
+        event.preventDefault();
+        void insertUploadedImage(file);
+        return true;
+      },
+    },
+    onCreate: ({ editor: e }) => {
+      editorRef.current = e;
+      onWords?.(countWords(e.getText()));
+    },
     onUpdate: ({ editor: e }) => {
       const markdown = e.getMarkdown();
       setValue(markdown);
