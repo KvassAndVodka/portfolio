@@ -87,12 +87,12 @@ export default function VisitorCountryMap({ countries }: Readonly<{ countries: C
         <h2 id="countries-heading" className="admin-section-title" title="Country-level estimates from aggregated IP data">Visitors by country</h2>
       </div>
 
-      {/* The dot world always prints; with no countries yet, the ranking gives way to a note. */}
-        <div className="grid xl:grid-cols-[minmax(0,1.75fr)_minmax(17rem,0.65fr)]">
-          <figure className="min-w-0 p-3 sm:p-5 md:p-6">
-            <DotsReveal>
+      {/* The dot world spans full width; country ranking sits in a 2-column grid underneath. */}
+      <div>
+        <figure className="min-w-0 p-3 sm:p-5 md:p-6">
+          <DotsReveal>
             <svg
-              className="block h-auto w-full"
+              className="visitor-map-svg block h-auto w-full"
               viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
               role="img"
               aria-labelledby="visitor-map-title visitor-map-description"
@@ -160,31 +160,45 @@ export default function VisitorCountryMap({ countries }: Readonly<{ countries: C
             </figcaption>
           </figure>
 
-          {countries.length > 0 ? (
-          <ol className="divide-y divide-[var(--admin-border)] border-t border-[var(--admin-border)] xl:border-l xl:border-t-0">
+        {countries.length > 0 ? (
+          <ol className="grid border-t border-[var(--admin-border)] sm:grid-cols-2">
             {countries.slice(0, 8).map((country, index) => (
-              <li key={country.countryCode} className="grid min-h-16 grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3">
+              <li
+                key={country.countryCode}
+                className="grid min-h-16 grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-[var(--admin-border)] px-5 py-3 sm:odd:border-r"
+              >
                 <span className="text-xs tabular-nums admin-muted">{index + 1}</span>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{countryName(country.countryCode)}</p>
-                  <p className="mt-0.5 text-xs admin-muted">{country.views.toLocaleString()} views</p>
+                  <p className="mt-0.5 text-xs admin-muted">
+                    <span data-count={country.views} data-count-key={`country-p-${country.countryCode}`}>
+                      {country.views.toLocaleString()}
+                    </span>{" "}
+                    views
+                  </p>
                 </div>
                 <div className="text-right">
-                  <strong className="block text-sm tabular-nums">{country.visitors.toLocaleString()}</strong>
+                  <strong
+                    data-count={country.visitors}
+                    data-count-key={`country-v-${country.countryCode}`}
+                    className="block text-sm tabular-nums"
+                  >
+                    {country.visitors.toLocaleString()}
+                  </strong>
                   <span className="text-[0.6875rem] admin-muted">visitors</span>
                 </div>
               </li>
             ))}
           </ol>
-          ) : (
-            <div className="border-t border-[var(--admin-border)] px-5 py-8 xl:border-l xl:border-t-0">
-              <p className="font-medium">No visitor countries yet</p>
-              <p className="mt-1 text-sm admin-muted">
-                Local and private-network traffic cannot be geolocated. Countries appear after public visits are resolved.
-              </p>
-            </div>
-          )}
-        </div>
+        ) : (
+          <div className="border-t border-[var(--admin-border)] px-5 py-4 md:px-6">
+            <p className="text-sm font-medium">No visitor countries yet</p>
+            <p className="mt-0.5 text-xs admin-muted">
+              Local and private-network traffic cannot be geolocated. Countries appear after public visits are resolved.
+            </p>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

@@ -8,7 +8,7 @@ export default function DotsReveal({ children, className = "" }: Readonly<{ chil
   const ref = useRef<HTMLDivElement>(null);
   useGSAP(
     () => {
-      if (prefersReducedMotion()) return;
+      if (prefersReducedMotion() || ref.current?.closest("[data-range-switched='true']")) return;
       gsap.fromTo(ref.current, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "outExpo", clearProps: "clipPath" });
     },
     { scope: ref },

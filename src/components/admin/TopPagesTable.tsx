@@ -24,7 +24,7 @@ export default function TopPagesTable({ pages }: Readonly<{ pages: PageStat[] }>
               <Link href={page.path} target="_blank" aria-label={`${pageLabel(page.path)}, ${page.views} views (opens in a new tab)`} className="grid min-h-12 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-[var(--line)] text-sm hover:text-[var(--accent)]">
                 <span className="admin-index">{String(index + 1).padStart(2, "0")}</span>
                 <span className="truncate font-mono text-[0.8125rem]">{page.path}</span>
-                <span className="site-muted font-mono text-[0.8125rem] tabular-nums">{page.views.toLocaleString()}</span>
+                <span data-count={page.views} data-count-key={`page-${page.path}`} className="site-muted font-mono text-[0.8125rem] tabular-nums">{page.views.toLocaleString()}</span>
               </Link>
             </li>
           ))}
