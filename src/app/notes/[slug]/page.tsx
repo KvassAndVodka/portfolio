@@ -10,7 +10,7 @@ import { FaArrowLeft, FaArrowRight } from "react-icons/fa6";
 import { markdownComponents } from "@/components/markdownComponents";
 import SiteFooter from "@/components/SiteFooter";
 import { canonicalPostPath, getPost, getPosts } from "@/lib/posts";
-import { absoluteUrl, breadcrumbJsonLd, createPageMetadata, defaultSocialImage, serializeJsonLd } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, createPageMetadata, serializeJsonLd } from "@/lib/seo";
 
 type Params = Promise<{ slug: string }>;
 
@@ -32,11 +32,14 @@ export async function generateMetadata({ params }: Readonly<{ params: Params }>)
     };
   }
 
+  const ogImagePath = `${canonicalPostPath(post)}/opengraph-image`;
+
   return createPageMetadata({
     title: post.title,
     description: post.summary,
     // A case study shown as a note points search engines at its project page, so the two never compete.
     path: canonicalPostPath(post),
+    image: ogImagePath,
     type: "article",
     publishedTime: post.publishedAt,
     modifiedTime: post.updatedAt,
@@ -65,7 +68,7 @@ export default async function NotePage({ params }: Readonly<{ params: Params }>)
     mainEntityOfPage: noteUrl,
     headline: post.title,
     description: post.summary,
-    image: absoluteUrl(defaultSocialImage.url),
+    image: absoluteUrl(`${canonicalPostPath(post)}/opengraph-image`),
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
     inLanguage: "en",
