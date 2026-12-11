@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { FaCloudUploadAlt, FaSpinner, FaCheck, FaTimes } from 'react-icons/fa';
+import { extractImageFile, uploadMediaFile } from '@/lib/uploadMedia';
 import { toast } from './Toaster';
 
 type MediaUploaderProps = Readonly<{
@@ -14,47 +15,48 @@ export default function MediaUploader({ onUploadComplete }: MediaUploaderProps) 
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const uploadingRef = useRef(false);
 
     const handleFile = async (file: File) => {
-        if (!file.type.startsWith('image/') && !['video/mp4', 'video/webm'].includes(file.type)) {
-            setError('Only images and MP4 or WebM clips are allowed.');
-            return;
-        }
-
+        if (uploadingRef.current) return;
+        uploadingRef.current = true;
         setIsUploading(true);
         setError(null);
         setSuccess(false);
 
-        const formData = new FormData();
-        formData.append('file', file);
-
         try {
-            const response = await fetch('/api/upload', {
-                method: 'POST',
-                body: formData,
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || 'Upload failed');
-            }
-
+            const { url, filename } = await uploadMediaFile(file);
             setSuccess(true);
-            toast(`${file.name} is in the library`, { label: 'Uploaded' });
+            toast(`${filename} is in the library`, { label: 'Uploaded' });
             if (onUploadComplete) {
-                onUploadComplete(data.url);
+                onUploadComplete(url);
             }
 
             // Reset success state after a delay to allow another upload
             setTimeout(() => setSuccess(false), 3000);
-
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Upload failed');
         } finally {
+            uploadingRef.current = false;
             setIsUploading(false);
         }
     };
+
+    const handleFileRef = useRef(handleFile);
+    useEffect(() => {
+        handleFileRef.current = handleFile;
+    });
+
+    useEffect(() => {
+        const onPaste = (event: ClipboardEvent) => {
+            const file = extractImageFile(event.clipboardData);
+            if (!file) return;
+            event.preventDefault();
+            void handleFileRef.current(file);
+        };
+        window.addEventListener('paste', onPaste);
+        return () => window.removeEventListener('paste', onPaste);
+    }, []);
 
     const onDragOver = (e: React.DragEvent) => {
         e.preventDefault();
@@ -78,7 +80,7 @@ export default function MediaUploader({ onUploadComplete }: MediaUploaderProps) 
     let state = (
         <>
             <FaCloudUploadAlt aria-hidden="true" className="text-2xl text-[var(--postcard-muted)]" />
-            <span className="media-drop-title">{isDragging ? 'Drop it here' : 'Drop an image or clip, or choose a file'}</span>
+            <span className="media-drop-title">{isDragging ? 'Drop it here' : 'Drop, paste, or choose an image or clip'}</span>
             <span className="media-drop-label">JPG, PNG, WebP, GIF, MP4 or WebM · up to 10 MB</span>
         </>
     );
