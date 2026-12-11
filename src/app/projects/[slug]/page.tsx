@@ -12,7 +12,7 @@ import { FaArrowLeft, FaArrowRight, FaArrowUpRightFromSquare, FaGithub } from "r
 import { formatProjectCategory } from "@/lib/projectCategory";
 import SiteFooter from "@/components/SiteFooter";
 import { getProject, getProjects } from "@/lib/projects";
-import { absoluteUrl, breadcrumbJsonLd, createPageMetadata, defaultSocialImage, serializeJsonLd } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, createPageMetadata, serializeJsonLd } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Readonly<{ params: Params }>)
     title: project.title,
     description: project.summary,
     path: `/projects/${project.slug}`,
-    image: project.thumbnail,
+    image: project.thumbnail || `/projects/${project.slug}/opengraph-image`,
     type: "article",
     publishedTime: project.publishedAt,
     modifiedTime: project.updatedAt,
@@ -73,7 +73,7 @@ export default async function ProjectPage({
     name: project.title,
     headline: project.title,
     description: project.summary,
-    image: project.thumbnail ? absoluteUrl(project.thumbnail) : absoluteUrl(defaultSocialImage.url),
+    image: absoluteUrl(project.thumbnail || `/projects/${project.slug}/opengraph-image`),
     dateCreated: project.publishedAt,
     dateModified: project.updatedAt,
     inLanguage: "en",
