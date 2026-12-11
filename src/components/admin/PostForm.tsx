@@ -15,7 +15,7 @@ type ContentType = "BLOG" | "PROJECT";
 
 const typeCopy = {
   PROJECT: { label: "Project", noun: "project", path: "projects", kicker: "Case study", created: "Project created", titlePlaceholder: "Project name", bodyPlaceholder: "Tell the story: the problem, what you built, what changed…", categoryPlaceholder: "Professional, personal…" },
-  BLOG: { label: "Note", noun: "note", path: "notes", kicker: "Note", created: "Note created", titlePlaceholder: "Title", bodyPlaceholder: "Start writing…", categoryPlaceholder: "Tutorial, field note…" },
+  BLOG: { label: "Note", noun: "note", path: "notes", kicker: "Note", created: "Note created", titlePlaceholder: "Title", bodyPlaceholder: "Start writing…", categoryPlaceholder: "Engineering, essay…" },
 } satisfies Record<ContentType, Record<string, string>>;
 type ContentStatus = "DRAFT" | "PUBLISHED" | "SCHEDULED";
 

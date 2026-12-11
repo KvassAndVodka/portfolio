@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { cellOf, peakWeek, radiusOf } from "@/components/GitActivityBand";
+import { computePrivateCount } from "@/lib/gitActivity";
 import activity from "@/lib/gitActivity.json";
 
 test("days fill weeks top to bottom, starting on the first day's weekday", () => {
@@ -29,4 +30,35 @@ test("peakWeek finds the highest-volume week and its starting month", () => {
   const livePeak = peakWeek(activity.counts, activity.start);
   assert.ok(livePeak.total >= Math.max(...activity.counts));
   assert.match(livePeak.month, /^[A-Z][a-z]{2,3} \d{4}$/);
+});
+
+test("computePrivateCount derives private count from total minus public contributions", () => {
+  // read:user-only token: restrictedContributionsCount is 0 and only public repos are listed.
+  assert.equal(
+    computePrivateCount(1729, {
+      restrictedContributionsCount: 0,
+      commitContributionsByRepository: [{ repository: { isPrivate: false }, contributions: { totalCount: 241 } }],
+      pullRequestContributionsByRepository: [{ repository: { isPrivate: false }, contributions: { totalCount: 80 } }],
+      issueContributionsByRepository: [{ repository: { isPrivate: false }, contributions: { totalCount: 211 } }],
+      pullRequestReviewContributionsByRepository: [{ repository: { isPrivate: false }, contributions: { totalCount: 1 } }],
+      repositoryContributions: { nodes: [{ repository: { isPrivate: false } }, { repository: { isPrivate: false } }] },
+    }),
+    1729 - (241 + 80 + 211 + 1 + 2),
+  );
+
+  // repo-scoped token: private repo entries are ignored when summing publicCount.
+  assert.equal(
+    computePrivateCount(500, {
+      restrictedContributionsCount: 300,
+      commitContributionsByRepository: [
+        { repository: { isPrivate: false }, contributions: { totalCount: 150 } },
+        { repository: { isPrivate: true }, contributions: { totalCount: 250 } },
+      ],
+      pullRequestContributionsByRepository: [
+        { repository: { isPrivate: false }, contributions: { totalCount: 50 } },
+        { repository: { isPrivate: true }, contributions: { totalCount: 50 } },
+      ],
+    }),
+    300,
+  );
 });

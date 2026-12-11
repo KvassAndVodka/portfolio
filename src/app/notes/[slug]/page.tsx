@@ -7,6 +7,7 @@ import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa6";
 
+import HeroContours from "@/components/HeroContours";
 import { markdownComponents } from "@/components/markdownComponents";
 import SiteFooter from "@/components/SiteFooter";
 import { canonicalPostPath, getPost, getPosts } from "@/lib/posts";
@@ -104,23 +105,32 @@ export default async function NotePage({ params }: Readonly<{ params: Params }>)
             ),
           }}
         />
-        <header className="subpage-hero">
-          <div className="site-shell max-w-5xl">
-            <Link className="back-link mb-12" href="/notes">
-              <FaArrowLeft aria-hidden="true" />
-              All notes
-            </Link>
-            <p className="page-head-labels">
-              {number <= posts.length && <span>No. {pad(number)}</span>}
-              {post.category && <span>{post.category}</span>}
-              <time dateTime={post.publishedAt}>{format(new Date(post.publishedAt), "d MMM yyyy")}</time>
-              <span>{post.readTime}</span>
-            </p>
-            <h1 className="page-title !max-w-[15ch]">
+        <header className="subpage-hero subpage-hero-card">
+          <HeroContours slug={post.slug} />
+          <div className="site-shell relative z-[1] max-w-5xl">
+            <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
+              <Link className="back-link" href="/notes">
+                <FaArrowLeft aria-hidden="true" />
+                All notes
+              </Link>
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+                {number <= posts.length && <>No. {pad(number)} · </>}
+                <time dateTime={post.publishedAt}>{format(new Date(post.publishedAt), "d MMM yyyy")}</time>
+              </p>
+            </div>
+            <div className="mb-5 flex flex-wrap items-center gap-4">
+              <span className="hero-badge">Note · {post.readTime}</span>
+              {post.category && (
+                <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+                  {post.category}
+                </span>
+              )}
+            </div>
+            <h1 className="page-title !max-w-[20ch]">
               {post.title}
               <span className="title-dot">.</span>
             </h1>
-            <p className="body-large mt-7">{post.summary}</p>
+            <p className="body-large mt-6 max-w-[58ch]">{post.summary}</p>
           </div>
         </header>
 

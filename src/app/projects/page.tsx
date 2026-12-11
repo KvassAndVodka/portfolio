@@ -23,9 +23,9 @@ export default async function ProjectsPage() {
   return (
     <div>
       <PageHead
-        labels={["Atlas", `${pad(projects.length)} case studies`]}
-        title="Systems built to do real work"
-        lead="Case studies with the problem, my implementation, the technology, and links you can inspect."
+        title="Projects"
+        lead="Case studies, shipped systems, and architecture notes."
+        meta={`${pad(projects.length)} ${projects.length === 1 ? "project" : "projects"} · Newest first`}
       />
 
       <section className="page-body">

@@ -83,3 +83,25 @@ function traceLevel(at: (column: number, row: number) => number, elevation: numb
   }
   return { d: parts.join(""), label };
 }
+
+function hashSlug(slug: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < slug.length; i++) {
+    hash ^= slug.codePointAt(i) ?? 0;
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/** Deterministic pair of Gaussian hills on the right side of a 1200x630 canvas, seeded by slug. */
+export function seedHills(slug: string): Hill[] {
+  const h = hashSlug(slug || "portfolio");
+  const x1 = 880 + (h % 220);
+  const y1 = 170 + ((h >>> 8) % 180);
+  const x2 = 960 + ((h >>> 16) % 190);
+  const y2 = 360 + ((h >>> 24) % 170);
+  return [
+    { x: x1, y: y1, height: 320, spread: 210, stretch: 1.3 },
+    { x: x2, y: y2, height: 210, spread: 150 },
+  ];
+}
