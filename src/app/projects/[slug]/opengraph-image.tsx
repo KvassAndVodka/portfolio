@@ -1,11 +1,11 @@
 import { format } from "date-fns";
 import { formatProjectCategory } from "@/lib/projectCategory";
 import { getProject } from "@/lib/projects";
-import { OG_CONTENT_TYPE, OG_SIZE, renderPostOgImage } from "@/lib/ogCard";
+import { renderPostOgImage } from "@/lib/ogCard";
 
 export const alt = "Case study preview";
-export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
 
 export default async function ProjectOpenGraphImage({ params }: Readonly<{ params: Promise<{ slug: string }> }>) {
   const { slug } = await params;
