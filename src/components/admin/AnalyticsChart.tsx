@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import DotsReveal from "@/components/admin/DotsReveal";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { monotoneSlopes } from "@/lib/monotone";
@@ -87,6 +87,14 @@ function computeFrame(
   return { viewsD, visitorsD, areaD, todayY, peakX, peakY };
 }
 
+/** Sets the peak label right of the marker, or left of it when it would run past the chart's right edge. */
+function placePeakLabel(text: SVGTextElement | null, peakX: number) {
+  if (!text) return;
+  const flip = peakX + 10 + text.getComputedTextLength() > W;
+  text.setAttribute("x", flip ? "-10" : "10");
+  text.setAttribute("text-anchor", flip ? "end" : "start");
+}
+
 /**
  * Single mounted 90-day chart whose camera glides smoothly to focus on the last 7d, 30d, or 90d,
  * paired with a 90-day mini-scrubber showing the active window's position in history.
@@ -117,6 +125,8 @@ export default function AnalyticsChart({ data, days }: Readonly<{ data: DailyVis
   const areaClipRef = useRef<SVGPathElement>(null);
   const todayDotRef = useRef<SVGCircleElement>(null);
   const peakGroupRef = useRef<SVGGElement>(null);
+  const peakTextRef = useRef<SVGTextElement>(null);
+  const peakXRef = useRef(0);
   const hasMountedRef = useRef(false);
 
   useGSAP(
@@ -128,6 +138,8 @@ export default function AnalyticsChart({ data, days }: Readonly<{ data: DailyVis
         areaClipRef.current?.setAttribute("d", frame.areaD);
         todayDotRef.current?.setAttribute("cy", frame.todayY.toFixed(1));
         peakGroupRef.current?.setAttribute("transform", `translate(${frame.peakX.toFixed(1)},${frame.peakY.toFixed(1)})`);
+        peakXRef.current = frame.peakX;
+        placePeakLabel(peakTextRef.current, frame.peakX);
       };
 
       if (!hasMountedRef.current) {
@@ -153,6 +165,15 @@ export default function AnalyticsChart({ data, days }: Readonly<{ data: DailyVis
     },
     { dependencies: [targetStart, targetMax, peakIdx, data] },
   );
+
+  // The label's width changes with the phone font size and once the web font loads, so place it again then.
+  useEffect(() => {
+    const replace = () => placePeakLabel(peakTextRef.current, peakXRef.current);
+    const phone = window.matchMedia("(max-width: 640px)");
+    phone.addEventListener("change", replace);
+    document.fonts?.ready.then(replace);
+    return () => phone.removeEventListener("change", replace);
+  }, []);
 
   const initial = useMemo(
     () => computeFrame(data, curves, targetStart, targetMax, peakIdx),
@@ -247,7 +268,7 @@ export default function AnalyticsChart({ data, days }: Readonly<{ data: DailyVis
               <circle ref={todayDotRef} cx={RIGHT_EDGE} cy={initial.todayY} r="5" fill="var(--postcard-orange)" stroke="var(--background)" strokeWidth="2" />
               <g ref={peakGroupRef} transform={`translate(${initial.peakX},${initial.peakY})`}>
                 <path d="M-6 0L0 -10L6 0Z" fill="var(--foreground)" />
-                <text x="10" y="-1" className="chart-text fill-[var(--foreground)] font-mono text-[12px] font-semibold">{rawMax} · {data[peakIdx]?.label}</text>
+                <text ref={peakTextRef} x="10" y="-1" className="chart-text fill-[var(--foreground)] font-mono text-[12px] font-semibold">{rawMax} · {data[peakIdx]?.label}</text>
               </g>
             </>
           )}
