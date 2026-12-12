@@ -172,7 +172,7 @@ export default function AnalyticsChart({ data, days }: Readonly<{ data: DailyVis
   ];
 
   return (
-    <section className="admin-panel h-full min-w-0 p-5 md:p-6" aria-labelledby="traffic-heading">
+    <section className="admin-panel min-w-0 p-5 md:p-6" aria-labelledby="traffic-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h2 id="traffic-heading" className="admin-section-title">Traffic</h2>
         <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[0.75rem] admin-muted" aria-hidden="true">
