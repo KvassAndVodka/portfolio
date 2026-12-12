@@ -46,6 +46,8 @@ system_architecture.md
 
 # Local agent workspaces
 .agents
+# Written by `next dev` on every start
+/AGENTS.md
 .codex
 .impeccable
 .specify
