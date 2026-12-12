@@ -171,8 +171,11 @@ export default function AnalyticsChart({ data, days }: Readonly<{ data: DailyVis
     const replace = () => placePeakLabel(peakTextRef.current, peakXRef.current);
     const phone = window.matchMedia("(max-width: 640px)");
     phone.addEventListener("change", replace);
-    document.fonts?.ready.then(replace);
-    return () => phone.removeEventListener("change", replace);
+    document.fonts.addEventListener("loadingdone", replace);
+    return () => {
+      phone.removeEventListener("change", replace);
+      document.fonts.removeEventListener("loadingdone", replace);
+    };
   }, []);
 
   const initial = useMemo(
