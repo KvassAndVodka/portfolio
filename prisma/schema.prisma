@@ -19,6 +19,7 @@ model Post {
   type     PostType
   status   PostStatus @default(PUBLISHED)
   category String?
+  tags     String[] @default([])
 
   isPinned   Boolean @default(false)
   pinnedOrder Int?   // For manual ordering of pinned items

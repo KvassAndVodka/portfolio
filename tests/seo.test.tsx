@@ -73,6 +73,7 @@ test("project and note links are present in server-rendered HTML", () => {
           summary: "A dependable data platform.",
           techStack: ["Next.js", "PostgreSQL"],
           category: "infrastructure",
+          tags: [],
         },
       ]}
       loadImmediately
@@ -89,6 +90,7 @@ test("project and note links are present in server-rendered HTML", () => {
           updatedAt: "2026-08-03T00:00:00.000Z",
           readTime: "4 min read",
           isProject: false,
+          tags: [],
         },
       ]}
     />,
@@ -113,6 +115,7 @@ test("home gallery renders case-study, live, and code links on the server", () =
           demoUrl: "https://data.example.com",
           outcome: "Reports went from hours to minutes.",
           year: "2026",
+          tags: [],
         },
       ]}
     />,

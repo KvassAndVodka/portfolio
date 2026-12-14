@@ -10,6 +10,7 @@ import MediaPicker from "./MediaPicker";
 import { toast } from "./Toaster";
 import PaperEditor from "./PaperEditor";
 import UnsavedChangesDialog from "./UnsavedChangesDialog";
+import { parseTags, serializeTags } from "@/lib/tags";
 
 type ContentType = "BLOG" | "PROJECT";
 
@@ -36,6 +37,7 @@ type PostFormProps = Readonly<{
     status?: ContentStatus;
     publishedAt?: Date | string;
     category?: string | null;
+    tags?: string[];
     techStack?: string[];
     githubUrl?: string | null;
     demoUrl?: string | null;
@@ -133,6 +135,8 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
   const [status, setStatus] = useState<ContentStatus>(initialData?.status || "DRAFT");
   const [showThumbnailPicker, setShowThumbnailPicker] = useState(false);
   const [thumbnail, setThumbnail] = useState(initialData?.thumbnail || "");
+  const [tags, setTags] = useState<string[]>(() => parseTags(initialData?.tags));
+  const [tagDraft, setTagDraft] = useState("");
   const [words, setWords] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
@@ -161,6 +165,20 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
   const syncDirty = (overrides?: Partial<Record<string, string>>) => {
     if (!formRef.current || initialSnapshotRef.current === null) return;
     setDirty(serializeForm(formRef.current, !isEditing, overrides) !== initialSnapshotRef.current);
+  };
+
+  const commitTagDraft = (raw = tagDraft) => {
+    const next = parseTags([...tags, raw]);
+    setTags(next);
+    setTagDraft("");
+    syncDirty({ tags: serializeTags(next) });
+    return next;
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    const next = tags.filter((tag) => tag !== tagToRemove);
+    setTags(next);
+    syncDirty({ tags: serializeTags(next) });
   };
 
   useEffect(() => {
@@ -222,6 +240,10 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
     }
     const dest = pendingNav;
     const formData = new FormData(form);
+    if (tagDraft.trim()) {
+      const finalTags = commitTagDraft();
+      formData.set("tags", serializeTags(finalTags));
+    }
     if (dest.internal && dest.href.startsWith("/admin")) {
       formData.set("redirectTo", dest.href);
     }
@@ -256,6 +278,10 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
         if (saving) return;
         const form = event.currentTarget;
         const formData = new FormData(form);
+        if (tagDraft.trim()) {
+          const finalTags = commitTagDraft();
+          formData.set("tags", serializeTags(finalTags));
+        }
         startSaving(async () => {
           try {
             const ok = await saveForm(action, formData, savedMessage);
@@ -294,6 +320,7 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
     >
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="thumbnail" value={thumbnail} />
+      <input type="hidden" name="tags" value={serializeTags(tags)} />
 
       {/* A slim bar that stays while writing: way back, length, and save. */}
       <div className="sticky top-0 z-20 -mx-4 flex min-h-14 items-center gap-3 border-b border-[var(--line)] bg-[var(--background)] px-4 sm:mx-0 sm:px-0">
@@ -352,6 +379,56 @@ export default function PostForm({ initialData, action, submitLabel }: PostFormP
             <div>
               <label htmlFor="post-category" className={fieldLabel}>Category</label>
               <input id="post-category" className={line} name="category" defaultValue={initialData?.category || ""} placeholder={copy.categoryPlaceholder} />
+            </div>
+            <div>
+              <label htmlFor="post-tags" className={fieldLabel}>Tags</label>
+              <div className={`${lineBox} flex flex-wrap items-center gap-1.5 py-1.5`}>
+                {tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs text-[var(--foreground)]"
+                  >
+                    {tag}
+                    <button
+                      type="button"
+                      onClick={() => removeTag(tag)}
+                      aria-label={`Remove tag ${tag}`}
+                      className="site-muted hover:text-[var(--foreground)]"
+                    >
+                      <FaXmark className="size-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  id="post-tags"
+                  type="text"
+                  value={tagDraft}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if (value.includes(",")) {
+                      commitTagDraft(value);
+                    } else {
+                      setTagDraft(value);
+                      syncDirty({ tags: serializeTags(parseTags([...tags, value])) });
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === ",") {
+                      event.preventDefault();
+                      if (tagDraft.trim()) commitTagDraft();
+                    } else if (event.key === "Backspace" && tagDraft === "" && tags.length > 0) {
+                      removeTag(tags[tags.length - 1]);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (tagDraft.trim()) commitTagDraft();
+                  }}
+                  placeholder={tags.length === 0 ? "gis, nextjs, infra…" : "Add tag…"}
+                  aria-describedby="tags-help"
+                  className="min-w-[8rem] flex-1 bg-transparent py-0.5 text-base outline-none placeholder:text-[var(--muted)]"
+                />
+              </div>
+              <p id="tags-help" className={help}>Press Enter or comma to add multiple tags.</p>
             </div>
           </div>
         </DetailRow>

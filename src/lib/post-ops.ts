@@ -4,7 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 
 // The fields a staged edit carries over to the live post. Slug, type, pinning and dates stay with the live post.
-export const EDITABLE_FIELDS = ["title", "summary", "content", "category", "techStack", "githubUrl", "demoUrl", "projectUrl", "thumbnail", "outcome"] as const;
+export const EDITABLE_FIELDS = ["title", "summary", "content", "category", "tags", "techStack", "githubUrl", "demoUrl", "projectUrl", "thumbnail", "outcome"] as const;
 export type EditableFields = Partial<Pick<Post, (typeof EDITABLE_FIELDS)[number]>>;
 
 const pick = (post: EditableFields) => Object.fromEntries(EDITABLE_FIELDS.filter((key) => post[key] !== undefined).map((key) => [key, post[key]])) as EditableFields;
