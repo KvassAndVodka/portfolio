@@ -12,6 +12,7 @@ import { resolvePostSlug } from '@/lib/drafts';
 import { getPosts } from '@/lib/posts';
 import { getProjects } from '@/lib/projects';
 import { buildSitemap } from '@/lib/sitemap';
+import { parseTags } from '@/lib/tags';
 
 // Browsers submit form fields with CRLF line endings; store Markdown with LF so saving never rewrites a post.
 function normalizeNewlines(value: FormDataEntryValue | null) {
@@ -31,6 +32,7 @@ function safeAdminRedirect(formData: FormData, fallback: string) {
 function parseOptionalFields(formData: FormData) {
     return {
         category: (formData.get('category') as string) || null,
+        tags: parseTags(formText(formData, 'tags')),
         isPinned: formData.get('isPinned') === 'on',
         showAsBlog: formData.get('showAsBlog') === 'on',
         techStack: (formData.get('techStack') as string)?.split(',').map(s => s.trim()).filter(Boolean) || [],
@@ -71,7 +73,7 @@ export async function createPost(formData: FormData) {
     const publishedAt = status === PostStatus.SCHEDULED && scheduledFor
         ? new Date(scheduledFor)
         : new Date();
-    const { category, isPinned, showAsBlog, techStack, thumbnail, githubUrl, demoUrl, projectUrl, outcome } = parseOptionalFields(formData);
+    const { category, tags, isPinned, showAsBlog, techStack, thumbnail, githubUrl, demoUrl, projectUrl, outcome } = parseOptionalFields(formData);
     const shouldPinProject = type === PostType.PROJECT && isPinned;
     const pinnedOrder = shouldPinProject ? await getNextPinnedProjectOrder() : null;
 
@@ -85,6 +87,7 @@ export async function createPost(formData: FormData) {
             status,
             publishedAt,
             category,
+            tags,
             isPinned: shouldPinProject,
             pinnedOrder,
             showAsBlog,
@@ -149,7 +152,7 @@ export async function updatePost(id: string, formData: FormData) {
     const publishedAt = status === PostStatus.SCHEDULED && scheduledFor
         ? new Date(scheduledFor)
         : existingPost.publishedAt;
-    const { category, isPinned, showAsBlog, techStack, thumbnail, githubUrl, demoUrl, projectUrl, outcome } = parseOptionalFields(formData);
+    const { category, tags, isPinned, showAsBlog, techStack, thumbnail, githubUrl, demoUrl, projectUrl, outcome } = parseOptionalFields(formData);
     const shouldPinProject = existingPost.type === PostType.PROJECT && isPinned;
     const wasPinnedProject = existingPost.type === PostType.PROJECT && existingPost.isPinned;
     const pinnedOrder = shouldPinProject
@@ -167,6 +170,7 @@ export async function updatePost(id: string, formData: FormData) {
                 status,
                 publishedAt,
                 category,
+                tags,
                 isPinned: shouldPinProject,
                 pinnedOrder,
                 showAsBlog,

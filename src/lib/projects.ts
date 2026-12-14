@@ -15,6 +15,7 @@ export interface Project {
   demoUrl?: string;
   projectUrl?: string;
   category?: string;
+  tags: string[];
   isPinned?: boolean;
   thumbnail?: string;
   outcome?: string;
@@ -32,6 +33,7 @@ export function toProjectPreview(project: Project): ProjectPreview {
         demoUrl: project.demoUrl,
         projectUrl: project.projectUrl,
         category: project.category,
+        tags: project.tags,
         isPinned: project.isPinned,
         thumbnail: project.thumbnail,
         outcome: project.outcome,
@@ -69,6 +71,7 @@ const getCachedProjects = unstable_cache(
             demoUrl: project.demoUrl || undefined,
             projectUrl: project.projectUrl || undefined,
             category: project.category || undefined,
+            tags: project.tags,
             isPinned: project.isPinned,
             thumbnail: project.thumbnail || undefined,
             outcome: project.outcome || undefined,

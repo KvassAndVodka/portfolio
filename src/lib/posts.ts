@@ -12,6 +12,7 @@ export interface Post {
   content: string;
   readTime: string;
   category?: string | null;
+  tags: string[];
   thumbnail?: string;
   /** A project case study also listed as a note. Its page under /projects is the original. */
   isProject: boolean;
@@ -32,6 +33,7 @@ export function toPostPreview(post: Post): PostPreview {
     summary: post.summary,
     readTime: post.readTime,
     category: post.category,
+    tags: post.tags,
     thumbnail: post.thumbnail,
     isProject: post.isProject,
   };
@@ -72,6 +74,7 @@ const getCachedPosts = unstable_cache(
             content: post.content,
             readTime: calculateReadTime(post.content),
             category: post.category,
+            tags: post.tags,
             thumbnail: post.thumbnail ?? undefined,
             isProject: post.type === PostType.PROJECT
         }));
@@ -110,6 +113,7 @@ export async function getPost(slug: string): Promise<Post | null> {
         content: post.content,
         readTime: calculateReadTime(post.content),
         category: post.category,
+        tags: post.tags,
         thumbnail: post.thumbnail ?? undefined,
         isProject: post.type === PostType.PROJECT
     };

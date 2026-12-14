@@ -80,7 +80,7 @@ export default async function ProjectPage({
     inLanguage: "en",
     creator: { "@id": absoluteUrl("/#person") },
     isPartOf: { "@id": absoluteUrl("/#website") },
-    keywords: project.techStack,
+    keywords: Array.from(new Set([...project.techStack, ...project.tags])),
     genre: formatProjectCategory(project.category),
     sameAs: [project.githubUrl, project.demoUrl, project.projectUrl].filter(Boolean),
   };
@@ -127,6 +127,13 @@ export default async function ProjectPage({
               <span className="title-dot">.</span>
             </h1>
             <p className="body-large mt-6 max-w-[58ch]">{project.summary}</p>
+            {project.tags.length > 0 && (
+              <ul className="detail-tags" aria-label="Tags">
+                {project.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            )}
 
             <div className="project-spec">
               <dl>

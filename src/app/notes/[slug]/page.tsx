@@ -77,6 +77,7 @@ export default async function NotePage({ params }: Readonly<{ params: Params }>)
     publisher: { "@id": absoluteUrl("/#person") },
     isPartOf: { "@id": absoluteUrl("/#website") },
     articleSection: post.category || undefined,
+    keywords: post.tags.length > 0 ? post.tags : undefined,
   };
 
   return (
@@ -131,6 +132,13 @@ export default async function NotePage({ params }: Readonly<{ params: Params }>)
               <span className="title-dot">.</span>
             </h1>
             <p className="body-large mt-6 max-w-[58ch]">{post.summary}</p>
+            {post.tags.length > 0 && (
+              <ul className="detail-tags" aria-label="Tags">
+                {post.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            )}
           </div>
         </header>
 
