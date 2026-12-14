@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: Readonly<{ params: Params }>)
     image: project.thumbnail || `/projects/${project.slug}/opengraph-image`,
     type: "article",
     publishedTime: project.publishedAt,
-    modifiedTime: project.updatedAt,
+    modifiedTime: project.editedAt ?? project.publishedAt,
   });
 }
 
@@ -76,7 +77,7 @@ export default async function ProjectPage({
     description: project.summary,
     image: absoluteUrl(project.thumbnail || `/projects/${project.slug}/opengraph-image`),
     dateCreated: project.publishedAt,
-    dateModified: project.updatedAt,
+    dateModified: project.editedAt ?? project.publishedAt,
     inLanguage: "en",
     creator: { "@id": absoluteUrl("/#person") },
     isPartOf: { "@id": absoluteUrl("/#website") },
@@ -113,7 +114,12 @@ export default async function ProjectPage({
               </Link>
               <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
                 {figure > 0 && <>Fig. {pad(figure)} / {pad(projects.length)} · </>}
-                {project.publishedAt.slice(0, 4)}
+                Published <time dateTime={project.publishedAt}>{format(new Date(project.publishedAt), "d MMM yyyy")}</time>
+                {project.editedAt && (
+                  <>
+                    {" · "}Edited <time dateTime={project.editedAt}>{format(new Date(project.editedAt), "d MMM yyyy")}</time>
+                  </>
+                )}
               </p>
             </div>
             <div className="mb-5 flex flex-wrap items-center gap-4">

@@ -8,6 +8,7 @@ export interface Post {
   title: string;
   publishedAt: string;
   updatedAt: string;
+  editedAt?: string;
   summary: string;
   content: string;
   readTime: string;
@@ -30,6 +31,7 @@ export function toPostPreview(post: Post): PostPreview {
     title: post.title,
     publishedAt: post.publishedAt,
     updatedAt: post.updatedAt,
+    editedAt: post.editedAt,
     summary: post.summary,
     readTime: post.readTime,
     category: post.category,
@@ -70,6 +72,7 @@ const getCachedPosts = unstable_cache(
             title: post.title,
             publishedAt: post.publishedAt.toISOString(),
             updatedAt: post.updatedAt.toISOString(),
+            editedAt: post.editedAt?.toISOString(),
             summary: post.summary,
             content: post.content,
             readTime: calculateReadTime(post.content),
@@ -109,6 +112,7 @@ export async function getPost(slug: string): Promise<Post | null> {
         title: post.title,
         publishedAt: post.publishedAt.toISOString(),
         updatedAt: post.updatedAt.toISOString(),
+        editedAt: post.editedAt?.toISOString(),
         summary: post.summary,
         content: post.content,
         readTime: calculateReadTime(post.content),

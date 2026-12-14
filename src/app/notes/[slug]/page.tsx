@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Readonly<{ params: Params }>)
     image: ogImagePath,
     type: "article",
     publishedTime: post.publishedAt,
-    modifiedTime: post.updatedAt,
+    modifiedTime: post.editedAt ?? post.publishedAt,
   });
 }
 
@@ -71,7 +71,7 @@ export default async function NotePage({ params }: Readonly<{ params: Params }>)
     description: post.summary,
     image: absoluteUrl(`${canonicalPostPath(post)}/opengraph-image`),
     datePublished: post.publishedAt,
-    dateModified: post.updatedAt,
+    dateModified: post.editedAt ?? post.publishedAt,
     inLanguage: "en",
     author: { "@id": absoluteUrl("/#person") },
     publisher: { "@id": absoluteUrl("/#person") },
@@ -116,7 +116,12 @@ export default async function NotePage({ params }: Readonly<{ params: Params }>)
               </Link>
               <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
                 {number <= posts.length && <>No. {pad(number)} · </>}
-                <time dateTime={post.publishedAt}>{format(new Date(post.publishedAt), "d MMM yyyy")}</time>
+                Published <time dateTime={post.publishedAt}>{format(new Date(post.publishedAt), "d MMM yyyy")}</time>
+                {post.editedAt && (
+                  <>
+                    {" · "}Edited <time dateTime={post.editedAt}>{format(new Date(post.editedAt), "d MMM yyyy")}</time>
+                  </>
+                )}
               </p>
             </div>
             <div className="mb-5 flex flex-wrap items-center gap-4">
