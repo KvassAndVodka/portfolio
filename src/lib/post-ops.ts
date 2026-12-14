@@ -21,7 +21,7 @@ export function revalidateContent(...slugs: string[]) {
 export async function applyRevision(revision: Post) {
   if (!revision.revisionOfId) throw new Error("Not a staged edit.");
   const [live] = await prisma.$transaction([
-    prisma.post.update({ where: { id: revision.revisionOfId }, data: pick(revision) }),
+    prisma.post.update({ where: { id: revision.revisionOfId }, data: { ...pick(revision), editedAt: new Date() } }),
     prisma.post.update({ where: { id: revision.id }, data: { deletedAt: new Date(), revisionOfId: null } }),
   ]);
   return live;

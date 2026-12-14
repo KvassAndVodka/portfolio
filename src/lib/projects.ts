@@ -10,6 +10,7 @@ export interface Project {
   content: string;
   publishedAt: string;
   updatedAt: string;
+  editedAt?: string;
   techStack: string[];
   githubUrl?: string;
   demoUrl?: string;
@@ -66,6 +67,7 @@ const getCachedProjects = unstable_cache(
             content: project.content,
             publishedAt: project.publishedAt.toISOString(),
             updatedAt: project.updatedAt.toISOString(),
+            editedAt: project.editedAt?.toISOString(),
             techStack: project.techStack,
             githubUrl: project.githubUrl || undefined,
             demoUrl: project.demoUrl || undefined,

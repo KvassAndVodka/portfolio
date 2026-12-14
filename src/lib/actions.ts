@@ -12,6 +12,7 @@ import { resolvePostSlug } from '@/lib/drafts';
 import { getPosts } from '@/lib/posts';
 import { getProjects } from '@/lib/projects';
 import { buildSitemap } from '@/lib/sitemap';
+import { resolvePostDates } from '@/lib/post-dates';
 import { parseTags } from '@/lib/tags';
 
 // Browsers submit form fields with CRLF line endings; store Markdown with LF so saving never rewrites a post.
@@ -149,10 +150,28 @@ export async function updatePost(id: string, formData: FormData) {
     const publishRevision = isRevision && requestedStatus === PostStatus.PUBLISHED;
     const status = isRevision ? PostStatus.DRAFT : chosenStatus(requestedStatus, existingPost.status);
     const scheduledFor = formText(formData, 'scheduledFor');
-    const publishedAt = status === PostStatus.SCHEDULED && scheduledFor
-        ? new Date(scheduledFor)
-        : existingPost.publishedAt;
     const { category, tags, isPinned, showAsBlog, techStack, thumbnail, githubUrl, demoUrl, projectUrl, outcome } = parseOptionalFields(formData);
+    const { publishedAt, editedAt } = isRevision
+        ? { publishedAt: existingPost.publishedAt, editedAt: existingPost.editedAt }
+        : resolvePostDates({
+            existing: existingPost,
+            next: {
+                status,
+                title,
+                slug,
+                summary,
+                content,
+                category,
+                tags,
+                techStack,
+                thumbnail,
+                githubUrl,
+                demoUrl,
+                projectUrl,
+                outcome,
+            },
+            scheduledFor,
+        });
     const shouldPinProject = existingPost.type === PostType.PROJECT && isPinned;
     const wasPinnedProject = existingPost.type === PostType.PROJECT && existingPost.isPinned;
     const pinnedOrder = shouldPinProject
@@ -169,6 +188,7 @@ export async function updatePost(id: string, formData: FormData) {
                 content,
                 status,
                 publishedAt,
+                editedAt,
                 category,
                 tags,
                 isPinned: shouldPinProject,
