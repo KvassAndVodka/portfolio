@@ -6,9 +6,9 @@ import { PostStatus, PostType } from '@prisma/client';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/require-admin';
-import { applyRevision, revalidateContent, trashPost } from '@/lib/post-ops';
+import { trashPost } from '@/lib/post-ops';
 import { scheduleIndexNow, submitIndexNow, urlsForPost } from '@/lib/indexnow';
-import { resolvePostSlug } from '@/lib/drafts';
+import { resolvePostSlug } from '@/lib/slug';
 import { getPosts } from '@/lib/posts';
 import { getProjects } from '@/lib/projects';
 import { buildSitemap } from '@/lib/sitemap';
@@ -139,39 +139,32 @@ export async function updatePost(id: string, formData: FormData) {
     await requireAdmin();
     const existingPost = await prisma.post.findUniqueOrThrow({ where: { id } });
     const title = formData.get('title') as string;
-    const slug = existingPost.revisionOfId
-        ? existingPost.slug
-        : resolvePostSlug(formText(formData, 'slug'), title, existingPost.slug);
+    const slug = resolvePostSlug(formText(formData, 'slug'), title, existingPost.slug);
     const summary = formData.get('summary') as string;
     const content = normalizeNewlines(formData.get('content'));
     const requestedStatus = formData.get('status');
-    // A staged edit stays a draft under its own slug; choosing Published applies it to the live post below.
-    const isRevision = existingPost.revisionOfId !== null;
-    const publishRevision = isRevision && requestedStatus === PostStatus.PUBLISHED;
-    const status = isRevision ? PostStatus.DRAFT : chosenStatus(requestedStatus, existingPost.status);
+    const status = chosenStatus(requestedStatus, existingPost.status);
     const scheduledFor = formText(formData, 'scheduledFor');
     const { category, tags, isPinned, showAsBlog, techStack, thumbnail, githubUrl, demoUrl, projectUrl, outcome } = parseOptionalFields(formData);
-    const { publishedAt, editedAt } = isRevision
-        ? { publishedAt: existingPost.publishedAt, editedAt: existingPost.editedAt }
-        : resolvePostDates({
-            existing: existingPost,
-            next: {
-                status,
-                title,
-                slug,
-                summary,
-                content,
-                category,
-                tags,
-                techStack,
-                thumbnail,
-                githubUrl,
-                demoUrl,
-                projectUrl,
-                outcome,
-            },
-            scheduledFor,
-        });
+    const { publishedAt, editedAt } = resolvePostDates({
+        existing: existingPost,
+        next: {
+            status,
+            title,
+            slug,
+            summary,
+            content,
+            category,
+            tags,
+            techStack,
+            thumbnail,
+            githubUrl,
+            demoUrl,
+            projectUrl,
+            outcome,
+        },
+        scheduledFor,
+    });
     const shouldPinProject = existingPost.type === PostType.PROJECT && isPinned;
     const wasPinnedProject = existingPost.type === PostType.PROJECT && existingPost.isPinned;
     const pinnedOrder = shouldPinProject
@@ -229,13 +222,6 @@ export async function updatePost(id: string, formData: FormData) {
         revalidatePath(`/admin/${section}/${existingPost.slug}`);
     }
     revalidatePublicContent();
-
-    if (publishRevision) {
-        const live = await applyRevision(await prisma.post.findUniqueOrThrow({ where: { id } }));
-        revalidateContent(live.slug);
-        scheduleIndexNow(urlsForPost(live));
-        redirect(safeAdminRedirect(formData, `/admin/${adminSection(live.type)}/${live.slug}`));
-    }
 
     notifyUpdateIndexNow(existingPost, { slug, status, showAsBlog });
 

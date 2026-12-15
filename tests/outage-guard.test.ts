@@ -123,8 +123,8 @@ test("snapshotKey normalizes trailing slashes and preserves /_next/image query p
 test("private routes never fall back to KV during an outage", async () => {
   const { kvStore, run } = setup();
   kvStore.set("/admin/notes", { value: bytes("SECRET"), metadata: { contentType: "text/html; charset=utf-8" } });
-  kvStore.set("/api/drafts", { value: bytes("{}"), metadata: { contentType: "application/json" } });
+  kvStore.set("/api/upload", { value: bytes("{}"), metadata: { contentType: "application/json" } });
 
   assert.equal((await run(page("/admin/notes"), down(530))).status, 530);
-  assert.equal((await run(page("/api/drafts"), down(530))).status, 530);
+  assert.equal((await run(page("/api/upload"), down(530))).status, 530);
 });
