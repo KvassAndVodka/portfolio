@@ -35,7 +35,7 @@ export const places: StoryPlace[] = [
     short: "Developing",
     area: "Tagoloan, Misamis Oriental",
     coordinates: [124.7526363, 8.5333436],
-    period: "Jun - Dec 2026",
+    period: "Jun 2026 - Present",
     role: "Software Developer",
     organization: "2nd Congressional District Office of Misamis Oriental - House of Representatives",
     detail:
@@ -45,7 +45,7 @@ export const places: StoryPlace[] = [
   {
     id: "ustp-teaching",
     name: "University of Science and Technology of Southern Philippines",
-    short: "Teaching",
+    short: "Taught",
     area: "Cagayan de Oro",
     coordinates: [124.6566, 8.4855],
     period: "Aug - Dec 2026",
@@ -54,6 +54,5 @@ export const places: StoryPlace[] = [
     detail:
       "Taught Fundamentals of Database Systems, lecture and lab, to 91 students alongside full-time development work. Advised 17 student teams building PostgreSQL apps for local businesses, reviewing their papers and code over several rounds before their final project presentations.",
     url: "https://www.ustp.edu.ph/cdeo/citc/cs-dept/",
-    current: true,
   },
 ];

@@ -384,7 +384,7 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
         mapCanvas.tabIndex = -1;
         mapInstance.current = map;
 
-        // One pin per location: USTP is both where I studied and where I teach.
+        // One pin per location: USTP is both where I studied and where I taught.
         markers.current = pinsFor(places).map((pin, pinIndex) => {
           const element = document.createElement("div");
           element.className = "story-pin";
