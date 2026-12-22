@@ -47,43 +47,46 @@
 
 <h2>Experience</h2>
 <h3>Software Developer</h3>
-<p class="meta">2nd Congressional District Office of Misamis Oriental, House of Representatives · Tagoloan · 2026 – Present</p>
+<p class="meta">2nd Congressional District Office of Misamis Oriental, House of Representatives · Tagoloan · Jun 2026 – Present</p>
 <ul>
-  <li>Took over development of a React 19 + Firebase GIS platform from its original developer that tracks 600+ public works projects; shipped 34 releases and 167 merged pull requests since July 2026.</li>
+  <li>Took over a React 19 + Firebase GIS platform tracking 600+ public works projects; merged 261 pull requests.</li>
   <li>Cut about 1.4 s of blocking network work from every page load by profiling production and removing an unused auth redirect resolver; merged duplicate Firestore listeners into one shared subscription.</li>
   <li>Migrated the map from Leaflet to MapLibre GL with self-hosted PMTiles vector tiles, an offline basemap and 3D terrain cached by a service worker, so the app works for field staff on weak signal.</li>
   <li>Rebuilt bulk import as a lock-protected Cloud Functions job queue that processes CSV uploads in bounded, resumable chunks, so concurrent or failed imports cannot corrupt records.</li>
-  <li>Acted on a 12-issue security audit: versioned Firestore and Storage rules, a stored-XSS fix, upload validation and role-based access, guarded by 800+ automated tests including an emulator rules suite.</li>
-  <li>Built geospatial validation that checks every pin against 504 barangay polygons, and a road-graph editor that snaps project lines to the road network.</li>
-  <li>Led a UI/UX overhaul with a shared React Aria component kit and lazy-loaded features.</li>
+  <li>Acted on a 12-issue security audit: organization-scoped Firestore and Storage rules, a stored-XSS fix, upload validation and role-based access, guarded by 900+ automated tests including an emulator rules suite.</li>
+  <li>Built geospatial checks of every pin against 504 barangay polygons, and a road-graph editor that snaps lines to roads.</li>
+  <li>Built record tools for staff: a KML/KMZ importer for projects and road sections, per-record change history, duplicate detection, and bulk edits with a preview and grouped approval.</li>
+  <li>Led a UI/UX overhaul with a shared React Aria component kit, lazy-loaded features and browser back/forward support.</li>
 </ul>
 <h3>Part-time Faculty</h3>
-<p class="meta">University of Science and Technology of Southern Philippines · 1st Semester, AY 2026–2027</p>
+<p class="meta">University of Science and Technology of Southern Philippines · Aug – Dec 2026</p>
 <ul>
-  <li>Teach CS214 Fundamentals of Database Systems, lecture and lab, to 91 students in two sections; built 10 lecture decks from ER modeling and relational design to SQL and physical design.</li>
+  <li>Taught CS214 Fundamentals of Database Systems, lecture and lab, to 91 students in two sections; built 10 lecture decks from ER modeling and relational design to SQL and physical design.</li>
   <li>Wrote a Node.js SQL runner for live PostgreSQL demos of transactions, row locks and SQL injection.</li>
-  <li>Supervise 15 student teams building PostgreSQL applications for local businesses.</li>
+  <li>Advised 17 student teams building PostgreSQL applications for local businesses: reviewed each design paper and repository over several rounds, filing GitHub issues on unenforced business rules, exposed secrets and missing CSRF protection.</li>
+  <li>Ran the final project presentations; graded with a group and individual rubric, peer evaluations and commit history.</li>
 </ul>
 <h3>ML/AI Intern</h3>
-<p class="meta">meldCX PH · Cagayan de Oro · 2025</p>
+<p class="meta">meldCX PH · Cagayan de Oro · Jun – Jul 2025</p>
 <ul>
   <li>Built a working real-time license plate recognition pipeline within a 30-day internship.</li>
   <li>Trained and benchmarked YOLO detection and PaddleOCR models, then optimized inference with OpenVINO and containerized the pipeline with Docker.</li>
 </ul>
 
 <h2>Projects</h2>
-<h3>Portfolio and publishing platform</h3>
-<p class="meta"><a href="https://portfolio.jmraut.dev/?ref=resume">portfolio.jmraut.dev</a> · Next.js 16, React 19, TypeScript, Prisma, PostgreSQL, MapLibre GL, GSAP, Docker</p>
+<h3><a href="https://portfolio.jmraut.dev/?ref=resume">portfolio.jmraut.dev</a></h3>
+<p class="meta">Next.js 16, React 19, TypeScript, Prisma, PostgreSQL, MapLibre GL, GSAP, Docker</p>
 <ul>
   <li>Scroll-driven 3D map story, a blog, and an admin panel with privacy-preserving analytics (hashed visitor IDs, traffic sources).</li>
-  <li>Runs on a home Proxmox server through Docker Compose, a self-hosted GitHub Actions runner and a Cloudflare Tunnel; slimmed Docker images from 2.21 GB to 127 MB.</li>
-  <li>Fixed a 1.7 s main-thread freeze on the analytics dashboard by replacing 2,600 per-element animations with one clip animation.</li>
+  <li>Self-hosted on Proxmox with Docker Compose, a GitHub Actions runner and Cloudflare Tunnel; images 2.21 GB → 127 MB.</li>
+  <li>A Cloudflare Worker serves KV snapshots of pages when the server is down; an MCP server lets agents submit drafts.</li>
+  <li>Fixed a 1.7 s main-thread freeze on the dashboard by swapping 2,600 per-element animations for one clip animation.</li>
 </ul>
 <h3>staRT — live transcription service</h3>
 <p class="meta"><a href="https://github.com/KvassAndVodka/staRT">github.com/KvassAndVodka/staRT</a> · Python, FastAPI, SQLite, FFmpeg, faster-whisper, Next.js</p>
 <ul>
-  <li>Transcribes live audio and video streams with speaker attribution, built around a crash-safe job scheduler with fenced leases and checksummed audio windows.</li>
-  <li>Delivers events over WebSockets with a transactional outbox and bounded replay, so reconnecting clients catch up without gaps.</li>
+  <li>Transcribes live streams with speaker attribution on a crash-safe scheduler with fenced leases and checksummed audio.</li>
+  <li>Delivers events over WebSockets with a transactional outbox and bounded replay, so reconnecting clients miss nothing.</li>
   <li>Blocks server-side request forgery with a loopback proxy that rejects non-public addresses on every request and redirect; 90 backend tests and Playwright smoke tests in CI.</li>
 </ul>
 
@@ -95,7 +98,7 @@
   <li><b>Backend and data:</b> Node.js, FastAPI, PostgreSQL, Prisma, Firebase (Firestore, Cloud Functions, Auth), SQLite</li>
   <li><b>Maps and GIS:</b> MapLibre GL, PMTiles vector tiles, GeoJSON, Turf.js, deck.gl</li>
   <li><b>DevOps and ML:</b> Docker, GitHub Actions, Cloudflare Tunnel, Proxmox, Linux · YOLO, PaddleOCR, OpenVINO, Whisper</li>
-  <li><b>Practices:</b> security hardening, automated testing (Vitest, Playwright), AI-assisted development (Claude Code, Codex)</li>
+  <li><b>Practices:</b> security hardening, code scanning (SonarQube Cloud, CodeQL), automated testing (Vitest, pytest, Playwright), AI-assisted development (Claude Code, Antigravity)</li>
 </ul>
 </section>
 

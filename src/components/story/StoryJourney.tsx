@@ -384,7 +384,7 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
         mapCanvas.tabIndex = -1;
         mapInstance.current = map;
 
-        // One pin per location: USTP is both where I studied and where I teach.
+        // One pin per location: USTP is both where I studied and where I taught.
         markers.current = pinsFor(places).map((pin, pinIndex) => {
           const element = document.createElement("div");
           element.className = "story-pin";
@@ -1283,11 +1283,11 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
                     <button
                       type="button"
                       data-rail={index}
-                      aria-label={`${place.period.split(" ")[0]} — ${place.short}: ${place.role}, ${place.organization}`}
+                      aria-label={`${/\d{4}/.exec(place.period)?.[0]} — ${place.short}: ${place.role}, ${place.organization}`}
                       onClick={() => jumpToPin.current?.([index])}
                     >
                       <span aria-hidden="true" className="story-rail-node" />
-                      <span className="story-rail-year">{place.period.split(" ")[0]}</span>
+                      <span className="story-rail-year">{/\d{4}/.exec(place.period)?.[0]}</span>
                       <span className="story-rail-label">{place.short}</span>
                     </button>
                   </li>
