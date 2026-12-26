@@ -516,13 +516,19 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
       }
 
       // Close-ups keep the pin in the open part of the screen (right of the chapter text on desktop,
-      // above it on phones). The overview stays centred, so the offset fades in with zoom.
+      // above it on phones). The overview has its own framing, so the two blend with zoom.
       const framing = () => {
         const amount = Math.min(Math.max((view.zoom - 13) / 3, 0), 1);
+        // Measured on the map, not the window: the window's height jumps as phone toolbars come and go.
+        const height = map.getContainer().clientHeight;
+        // Phones: the height the camera centres on. The overview's pins sit between the skip button and the
+        // plate, a close-up's pin (and its card) between the skip button and the chapter text.
+        const overviewY = Math.max(height * 0.4, 300);
+        const phoneY = overviewY + (height * 0.33 - overviewY) * amount;
         return window.innerWidth < 768
-          ? { top: 0, right: 0, bottom: window.innerHeight * 0.45 * amount, left: 0 }
+          ? { top: 0, right: 0, bottom: Math.max(height - phoneY * 2, 0), left: 0 }
           : // The overview (amount 0) leaves the top of the screen to the map plate, so the pins sit below it.
-            { top: window.innerHeight * 0.32 * (1 - amount), right: 0, bottom: 0, left: window.innerWidth * 0.35 * amount };
+            { top: height * 0.32 * (1 - amount), right: 0, bottom: 0, left: window.innerWidth * 0.35 * amount };
       };
 
       // Hover: a slow drift around whatever the camera is looking at, so it never sits still.

@@ -3226,7 +3226,13 @@ a.story-place-organization:hover {
 .story:not([data-mode="static"]) .story-stage {
   position: sticky;
   top: 0;
-  height: 100svh;
+  /*
+   * The large viewport (browser toolbars hidden), so the map and cloud cover the screen however far the
+   * toolbars have retracted, and the WebGL canvases never resize while scrolling. The text sits in the
+   * visible part (see .story-overlay).
+   */
+  height: 100vh;
+  height: 100lvh;
   overflow: hidden;
   background: var(--background);
 }
@@ -3261,7 +3267,13 @@ a.story-place-organization:hover {
 .story:not([data-mode="static"]) .story-overlay {
   position: absolute;
   z-index: 5;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  /* Only the part of the stage on screen: the bottom strip of the large viewport is under the
+     browser's toolbar while it shows. */
+  height: 100svh;
+  height: 100dvh;
   pointer-events: none;
 }
 
@@ -3516,7 +3528,11 @@ a.story-place-organization:hover {
 .story:not([data-mode="static"]) .story-wash {
   position: absolute;
   z-index: 3;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 100svh;
+  height: 100dvh;
   display: block;
   pointer-events: none;
 }
@@ -3920,7 +3936,9 @@ a.story-place-organization:hover {
 /* Map credits: a quiet mono line tucked into the bottom-right corner instead of MapLibre's white pill. */
 .story .maplibregl-ctrl-bottom-right {
   right: 0.75rem;
+  /* The map fills the large viewport; lift the credits out of the strip under the browser toolbar. */
   bottom: 0.5rem;
+  bottom: calc(0.5rem + 100lvh - 100dvh);
 }
 
 .story .maplibregl-ctrl.maplibregl-ctrl-attrib {
@@ -3953,13 +3971,14 @@ a.story-place-organization:hover {
     --tilt-blur: 3px;
   }
 
+  /* Clear of the rail below (2.75rem up, about 3.6rem tall with node, year and label). */
   .story:not([data-mode="static"]) .story-places {
-    bottom: 5.5rem;
+    bottom: 7.25rem;
     width: 100%;
   }
 
   .story-places-wash {
-    bottom: 5.5rem;
+    bottom: 7.25rem;
     width: 100%;
   }
 
@@ -4058,6 +4077,21 @@ a.story-place-organization:hover {
     padding: 0.4rem 0.55rem 0.45rem;
   }
 
+  /* The overview's pins stand close together, the last one near the screen's right edge: the cards lean
+     left, the earlier ones further, off the next stop's pin and card. The pointer stays over the pin. */
+  .story-pin-label {
+    --lean: 0.9rem;
+    left: calc(var(--lean) * -1);
+  }
+
+  .maplibregl-marker:has(~ .maplibregl-marker) .story-pin-label {
+    --lean: 2.2rem;
+  }
+
+  .story-pin-label::after {
+    left: calc(50% + var(--lean));
+  }
+
   .story-pin-name {
     font-size: 0.72rem;
   }
@@ -4097,7 +4131,8 @@ a.story-place-organization:hover {
   left: 0;
   display: block;
   width: 100%;
-  height: 100svh;
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
 }
 
@@ -4110,8 +4145,10 @@ a.story-place-organization:hover {
    last screen showing through below it. */
 .story:not([data-mode="static"]) + .cloud-field {
   z-index: 1;
-  min-height: 100svh;
-  margin-top: -100svh;
+  min-height: 100vh;
+  min-height: 100lvh;
+  margin-top: -100vh;
+  margin-top: -100lvh;
 }
 
 .story:not([data-mode="static"]) + .cloud-field:not([data-cloud-active]) .cloud-field-canvas {
