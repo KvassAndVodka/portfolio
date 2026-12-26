@@ -12,7 +12,8 @@ RUN apt-get update \
 FROM base AS deps
 
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+RUN npm ci --ignore-scripts --fetch-retries=5 --fetch-retry-maxtimeout=120000 \
+  && node -e "require('sharp')"
 
 FROM base AS migrator
 
