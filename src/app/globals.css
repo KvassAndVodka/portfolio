@@ -2641,6 +2641,8 @@ svg.button-external-icon {
 /* Static mode (no JS, reduced motion, no WebGL): a plain column with all the content. */
 .story-stage {
   position: relative;
+  /* The portrait's image box runs past the card; on narrow phones that would widen the page. */
+  overflow-x: clip;
 }
 
 .story-map,
