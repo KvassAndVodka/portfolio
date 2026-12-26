@@ -239,6 +239,100 @@ function TypographicBackdrop({ hoveredShort }: Readonly<{ hoveredShort: string |
   );
 }
 
+type TrackId = "top" | "bottom";
+
+function MarqueeCard({
+  item,
+  trackId,
+  copyIndex,
+  variant,
+  isActive,
+  isDimmed,
+  onHover,
+  onInspect,
+}: Readonly<{
+  item: PhotoItem;
+  trackId: TrackId;
+  copyIndex: number;
+  variant: "photo" | "exhibit";
+  isActive: boolean;
+  isDimmed: boolean;
+  onHover: (item: PhotoItem | null) => void;
+  onInspect: (id: string) => void;
+}>) {
+  const isClone = copyIndex > 0;
+  const dimClass = isDimmed ? "brightness-[0.65]" : "brightness-100";
+  const commonProps = {
+    type: "button" as const,
+    tabIndex: isClone ? -1 : undefined,
+    "data-strip-frame": isClone ? undefined : item.id,
+    onMouseEnter: () => onHover(item),
+    onFocus: isClone ? undefined : () => onHover(item),
+    onBlur: isClone ? undefined : () => onHover(null),
+    onClick: () => onInspect(item.id),
+  };
+
+  if (variant === "photo") {
+    return (
+      <button
+        key={`${trackId}-${copyIndex}-${item.id}`}
+        {...commonProps}
+        className={`group shrink-0 text-left transition-[filter] duration-300 ${dimClass}`}
+      >
+        <div
+          className={`h-[14.5rem] overflow-hidden rounded-[2px] border bg-[var(--postcard-paper)] transition-colors duration-200 sm:h-[17.5rem] ${item.aspectClass} ${
+            isActive ? "border-[var(--accent)]" : "border-[var(--line-strong)]"
+          }`}
+        >
+          <Image
+            src={item.src}
+            alt={isClone ? "" : item.alt}
+            width={960}
+            height={720}
+            sizes="(max-width: 640px) 80vw, 440px"
+            draggable={false}
+            className="h-full w-full object-cover"
+          />
+        </div>
+        <div className="mt-2 flex items-baseline justify-between gap-3 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.08em]">
+          <span className="truncate">
+            <span className="text-[var(--accent)]">{pad(PHOTO_INDEX[item.id] + 1)}</span>
+            <span className="mx-1.5 text-[var(--line-strong)]">·</span>
+            <span>{item.short}</span>
+          </span>
+          <span className="shrink-0 text-[var(--muted)]">{item.date.split(" ").at(-1)}</span>
+        </div>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      key={`${trackId}-${copyIndex}-${item.id}`}
+      {...commonProps}
+      className={`group flex shrink-0 flex-col rounded-[2px] border bg-[var(--postcard-paper)] p-2.5 text-left text-[var(--postcard-ink)] transition-[filter,border-color] duration-300 ${
+        isActive ? "border-[var(--accent)]" : "border-[var(--line)]"
+      } ${dimClass}`}
+    >
+      <div className="h-[11rem] aspect-square overflow-hidden bg-[var(--surface-subtle)] sm:h-[13rem]">
+        <Image
+          src={item.src}
+          alt={isClone ? "" : item.alt}
+          width={520}
+          height={520}
+          sizes="220px"
+          draggable={false}
+          className="h-full w-full object-contain dark:brightness-95"
+        />
+      </div>
+      <div className="mt-2 flex items-baseline justify-between gap-2 font-mono text-[0.6rem] font-semibold uppercase tracking-[0.07em]">
+        <span className="truncate">{item.short}</span>
+        <span className="shrink-0 text-[var(--postcard-rust)]">{item.date.split(" ").at(-1)}</span>
+      </div>
+    </button>
+  );
+}
+
 function MarqueeTrack({
   trackId,
   number,
@@ -255,7 +349,7 @@ function MarqueeTrack({
   onInspect,
   variant,
 }: Readonly<{
-  trackId: "top" | "bottom";
+  trackId: TrackId;
   number: string;
   title: string;
   items: readonly PhotoItem[];
@@ -263,8 +357,8 @@ function MarqueeTrack({
   alignClass?: string;
   className?: string;
   offsetsRef: MutableRefObject<{ top: number; bottom: number }>;
-  pausedTrackRef: MutableRefObject<"top" | "bottom" | null>;
-  draggingTrackRef: MutableRefObject<"top" | "bottom" | null>;
+  pausedTrackRef: MutableRefObject<TrackId | null>;
+  draggingTrackRef: MutableRefObject<TrackId | null>;
   hoveredId: string | null;
   onHover: (item: PhotoItem | null) => void;
   onInspect: (id: string) => void;
@@ -323,77 +417,19 @@ function MarqueeTrack({
         aria-hidden={isClone || undefined}
         className={`flex shrink-0 gap-6 pr-6 ${alignClass} ${isClone ? "motion-reduce:hidden" : ""}`}
       >
-        {items.map((item) =>
-          variant === "photo" ? (
-            <button
-              key={`${trackId}-${copyIndex}-${item.id}`}
-              type="button"
-              tabIndex={isClone ? -1 : undefined}
-              data-strip-frame={isClone ? undefined : item.id}
-              onMouseEnter={() => onHover(item)}
-              onFocus={isClone ? undefined : () => onHover(item)}
-              onBlur={isClone ? undefined : () => onHover(null)}
-              onClick={() => onInspect(item.id)}
-              className={`group shrink-0 text-left transition-[filter] duration-300 ${
-                isDimmed(item.id) ? "brightness-[0.65]" : "brightness-100"
-              }`}
-            >
-              <div
-                className={`h-[14.5rem] overflow-hidden rounded-[2px] border bg-[var(--postcard-paper)] transition-colors duration-200 sm:h-[17.5rem] ${item.aspectClass} ${
-                  hoveredId === item.id ? "border-[var(--accent)]" : "border-[var(--line-strong)]"
-                }`}
-              >
-                <Image
-                  src={item.src}
-                  alt={isClone ? "" : item.alt}
-                  width={960}
-                  height={720}
-                  sizes="(max-width: 640px) 80vw, 440px"
-                  draggable={false}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div className="mt-2 flex items-baseline justify-between gap-3 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.08em]">
-                <span className="truncate">
-                  <span className="text-[var(--accent)]">{pad(PHOTO_INDEX[item.id] + 1)}</span>
-                  <span className="mx-1.5 text-[var(--line-strong)]">·</span>
-                  <span>{item.short}</span>
-                </span>
-                <span className="shrink-0 text-[var(--muted)]">{item.date.split(" ").at(-1)}</span>
-              </div>
-            </button>
-          ) : (
-            <button
-              key={`${trackId}-${copyIndex}-${item.id}`}
-              type="button"
-              tabIndex={isClone ? -1 : undefined}
-              data-strip-frame={isClone ? undefined : item.id}
-              onMouseEnter={() => onHover(item)}
-              onFocus={isClone ? undefined : () => onHover(item)}
-              onBlur={isClone ? undefined : () => onHover(null)}
-              onClick={() => onInspect(item.id)}
-              className={`group flex shrink-0 flex-col rounded-[2px] border bg-[var(--postcard-paper)] p-2.5 text-left text-[var(--postcard-ink)] transition-[filter,border-color] duration-300 ${
-                hoveredId === item.id ? "border-[var(--accent)]" : "border-[var(--line)]"
-              } ${isDimmed(item.id) ? "brightness-[0.65]" : "brightness-100"}`}
-            >
-              <div className="h-[11rem] aspect-square overflow-hidden bg-[var(--surface-subtle)] sm:h-[13rem]">
-                <Image
-                  src={item.src}
-                  alt={isClone ? "" : item.alt}
-                  width={520}
-                  height={520}
-                  sizes="220px"
-                  draggable={false}
-                  className="h-full w-full object-contain dark:brightness-95"
-                />
-              </div>
-              <div className="mt-2 flex items-baseline justify-between gap-2 font-mono text-[0.6rem] font-semibold uppercase tracking-[0.07em]">
-                <span className="truncate">{item.short}</span>
-                <span className="shrink-0 text-[var(--postcard-rust)]">{item.date.split(" ").at(-1)}</span>
-              </div>
-            </button>
-          ),
-        )}
+        {items.map((item) => (
+          <MarqueeCard
+            key={`${trackId}-${copyIndex}-${item.id}`}
+            item={item}
+            trackId={trackId}
+            copyIndex={copyIndex}
+            variant={variant}
+            isActive={hoveredId === item.id}
+            isDimmed={isDimmed(item.id)}
+            onHover={onHover}
+            onInspect={onInspect}
+          />
+        ))}
       </div>
     );
   };
@@ -445,21 +481,32 @@ function StripModal({
   onChange: (nextIndex: number) => void;
   onClose: () => void;
 }>) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const isOpen = index !== null && items[index] !== undefined;
 
   useEffect(() => {
-    if (!isOpen || index === null) return;
+    const dialog = dialogRef.current;
+    if (!dialog || !isOpen || index === null) return;
+
+    if (!dialog.open) dialog.showModal();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-      else if (event.key === "ArrowLeft") onChange((index - 1 + items.length) % items.length);
+      if (event.key === "ArrowLeft") onChange((index - 1 + items.length) % items.length);
       else if (event.key === "ArrowRight") onChange((index + 1) % items.length);
     };
+    const onBackdropClick = (event: MouseEvent) => {
+      if (event.target === dialog) onClose();
+    };
+
     window.addEventListener("keydown", onKey);
+    dialog.addEventListener("click", onBackdropClick);
     return () => {
       window.removeEventListener("keydown", onKey);
+      dialog.removeEventListener("click", onBackdropClick);
       document.body.style.overflow = prevOverflow;
+      if (dialog.open) dialog.close();
     };
   }, [isOpen, index, items.length, onChange, onClose]);
 
@@ -467,64 +514,61 @@ function StripModal({
   const item = items[index];
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 p-4 backdrop-blur-sm sm:p-6"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-label={item.title}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="m-auto w-[min(92vw,58rem)] max-w-none rounded-[2px] border border-[var(--line-strong)] bg-[var(--postcard-paper)] p-3 text-[var(--postcard-ink)] backdrop:bg-black/84 backdrop:backdrop-blur-sm sm:p-4"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={item.title}
-        className="w-full max-w-[min(92vw,58rem)] rounded-[2px] border border-[var(--line-strong)] bg-[var(--postcard-paper)] p-3 text-[var(--postcard-ink)] sm:p-4"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex justify-center overflow-hidden bg-[var(--surface-subtle)]">
-          <Image
-            src={item.src}
-            alt={item.alt}
-            width={1600}
-            height={1200}
-            sizes="(max-width: 768px) 92vw, 56rem"
-            className="max-h-[72vh] w-auto object-contain"
-          />
+      <div className="flex justify-center overflow-hidden bg-[var(--surface-subtle)]">
+        <Image
+          src={item.src}
+          alt={item.alt}
+          width={1600}
+          height={1200}
+          sizes="(max-width: 768px) 92vw, 56rem"
+          className="max-h-[72vh] w-auto object-contain"
+        />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
+        <div className="min-w-0">
+          <p className={`${label} text-[var(--postcard-rust)]`}>
+            {pad(index + 1)} / {pad(items.length)} · {item.short} · {item.date}
+          </p>
+          <p className="mt-0.5 text-[0.95rem] font-semibold">{item.title}</p>
+          <p className="mt-0.5 max-w-[60ch] text-sm text-[var(--postcard-muted)]">{item.caption}</p>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
-          <div className="min-w-0">
-            <p className={`${label} text-[var(--postcard-rust)]`}>
-              {pad(index + 1)} / {pad(items.length)} · {item.short} · {item.date}
-            </p>
-            <p className="mt-0.5 text-[0.95rem] font-semibold">{item.title}</p>
-            <p className="mt-0.5 max-w-[60ch] text-sm text-[var(--postcard-muted)]">{item.caption}</p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-label="Previous photo"
-              onClick={() => onChange((index - 1 + items.length) % items.length)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[2px] border border-[var(--line)] transition-colors hover:border-[var(--postcard-rust)] hover:text-[var(--postcard-rust)]"
-            >
-              <FaChevronLeft aria-hidden="true" className="size-3.5" />
-            </button>
-            <button
-              type="button"
-              aria-label="Next photo"
-              onClick={() => onChange((index + 1) % items.length)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[2px] border border-[var(--line)] transition-colors hover:border-[var(--postcard-rust)] hover:text-[var(--postcard-rust)]"
-            >
-              <FaChevronRight aria-hidden="true" className="size-3.5" />
-            </button>
-            <button
-              type="button"
-              aria-label="Close viewer"
-              onClick={onClose}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[2px] border border-[var(--line)] transition-colors hover:border-[var(--postcard-rust)] hover:text-[var(--postcard-rust)]"
-            >
-              <FaXmark aria-hidden="true" className="size-4" />
-            </button>
-          </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label="Previous photo"
+            onClick={() => onChange((index - 1 + items.length) % items.length)}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[2px] border border-[var(--line)] transition-colors hover:border-[var(--postcard-rust)] hover:text-[var(--postcard-rust)]"
+          >
+            <FaChevronLeft aria-hidden="true" className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next photo"
+            onClick={() => onChange((index + 1) % items.length)}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[2px] border border-[var(--line)] transition-colors hover:border-[var(--postcard-rust)] hover:text-[var(--postcard-rust)]"
+          >
+            <FaChevronRight aria-hidden="true" className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Close viewer"
+            onClick={onClose}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[2px] border border-[var(--line)] transition-colors hover:border-[var(--postcard-rust)] hover:text-[var(--postcard-rust)]"
+          >
+            <FaXmark aria-hidden="true" className="size-4" />
+          </button>
         </div>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }
@@ -532,8 +576,8 @@ function StripModal({
 export default function AboutSection() {
   const stripRef = useRef<HTMLDivElement>(null);
   const offsetsRef = useRef({ top: 0, bottom: 0 });
-  const pausedTrackRef = useRef<"top" | "bottom" | null>(null);
-  const draggingTrackRef = useRef<"top" | "bottom" | null>(null);
+  const pausedTrackRef = useRef<TrackId | null>(null);
+  const draggingTrackRef = useRef<TrackId | null>(null);
   const [hovered, setHovered] = useState<PhotoItem | null>(null);
   const [inspectIndex, setInspectIndex] = useState<number | null>(null);
 
