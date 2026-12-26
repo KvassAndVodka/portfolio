@@ -6,7 +6,7 @@ import type { Map as MapLibreMap, Marker, TerrainSpecification } from "maplibre-
 import Image from "next/image";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import { FaArrowDown, FaArrowUpRightFromSquare, FaGithub, FaLinkedinIn } from "react-icons/fa6";
 
@@ -1273,7 +1273,11 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
               </ol>
             </div>
 
-            <nav className="story-rail" aria-label="Jump to a place">
+            <nav
+              className="story-rail"
+              aria-label="Jump to a place"
+              style={{ "--stops": places.length } as CSSProperties}
+            >
               <span aria-hidden="true" className="story-rail-track">
                 <span className="story-rail-fill" />
               </span>
