@@ -4073,17 +4073,14 @@ a.story-place-organization:hover {
     line-height: 1.15;
   }
 
-  .story-pin-label {
-    min-width: 0;
-    max-width: 11rem;
-    padding: 0.4rem 0.55rem 0.45rem;
-  }
-
   /* The overview's pins stand close together, the last one near the screen's right edge: the cards lean
      left, the earlier ones further, off the next stop's pin and card. The pointer stays over the pin. */
   .story-pin-label {
     --lean: 0.9rem;
     left: calc(var(--lean) * -1);
+    min-width: 0;
+    max-width: 11rem;
+    padding: 0.4rem 0.55rem 0.45rem;
   }
 
   .maplibregl-marker:has(~ .maplibregl-marker) .story-pin-label {
