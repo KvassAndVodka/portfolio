@@ -580,7 +580,7 @@ export default function AboutSection() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start">
+        <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start">
           <ScrollReveal variant="slide">
             <div className="max-w-[65ch] space-y-5 text-[1.0625rem] leading-[1.7] site-muted">
               <p>
@@ -600,12 +600,12 @@ export default function AboutSection() {
 
           <ScrollReveal variant="slide" delay={80}>
             <article className="rounded-[2px] border border-[var(--line)] bg-[var(--postcard-paper)] text-[var(--postcard-ink)]">
-              <header className={`${label} flex h-11 items-stretch border-b border-[var(--line)]`}>
-                <span className="flex items-center border-r border-[var(--line)] px-5 text-[var(--postcard-rust)]">
+              <header className={`${label} flex h-11 items-stretch max-[399px]:tracking-normal border-b border-[var(--line)]`}>
+                <span className="flex items-center border-r border-[var(--line)] px-5 max-[429px]:px-3 text-[var(--postcard-rust)]">
                   01
                 </span>
-                <h3 className="flex min-w-0 items-center truncate px-5">Education &amp; background</h3>
-                <span className="ml-auto flex items-center whitespace-nowrap px-5 text-[var(--postcard-muted)]">
+                <h3 className="min-w-0 self-center truncate px-5 max-[429px]:px-3">Education &amp; background</h3>
+                <span className="ml-auto flex items-center whitespace-nowrap px-5 max-[429px]:px-3 text-[var(--postcard-muted)]">
                   2022 – 2026
                 </span>
               </header>

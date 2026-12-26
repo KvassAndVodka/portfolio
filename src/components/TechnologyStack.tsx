@@ -212,7 +212,7 @@ export default function TechnologyStack({ gitActivity }: Readonly<{ gitActivity?
         </div>
 
         {/* Two areas a row; the odd one out spans the row with its tools in one line, so every tile is the same size. */}
-        <div className="mt-12 grid gap-5 sm:grid-cols-2">
+        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2">
           {practiceAreas.map((area, index) => (
             <article
               aria-labelledby={`area-${index}`}
@@ -220,20 +220,20 @@ export default function TechnologyStack({ gitActivity }: Readonly<{ gitActivity?
               data-area
               key={area.name}
             >
-              <header className={`${label} flex h-11 items-stretch border-b border-[var(--line)]`}>
-                <span className="flex items-center border-r border-[var(--line)] px-5 text-[var(--postcard-rust)]">
+              <header className={`${label} flex h-11 items-stretch max-[399px]:tracking-normal border-b border-[var(--line)]`}>
+                <span className="flex items-center border-r border-[var(--line)] px-5 max-[399px]:px-3 text-[var(--postcard-rust)]">
                   {pad(index + 1)}
                 </span>
-                <h3 className="flex min-w-0 items-center truncate px-5" id={`area-${index}`}>
+                <h3 className="min-w-0 self-center truncate px-5 max-[399px]:px-3" id={`area-${index}`}>
                   {area.name}
                 </h3>
-                <span className="ml-auto flex items-center whitespace-nowrap px-5 text-[var(--postcard-muted)]">
+                <span className="ml-auto flex items-center whitespace-nowrap px-5 max-[399px]:px-3 text-[var(--postcard-muted)]">
                   {pad(area.capabilities.length)} tools
                 </span>
               </header>
               <ul className={`grid grid-cols-2 gap-px bg-[var(--line)] ${index === practiceAreas.length - 1 ? "sm:grid-cols-4" : ""}`}>
                 {area.capabilities.map(({ icon: Icon, name }) => (
-                  <li className="group flex items-center gap-3 bg-[var(--postcard-paper)] px-5 py-4" data-tool key={name}>
+                  <li className="group flex min-w-0 items-center gap-3 bg-[var(--postcard-paper)] px-5 py-4 max-[429px]:gap-2 max-[429px]:px-3 max-[429px]:text-sm" data-tool key={name}>
                     {Icon && (
                       <Icon
                         aria-hidden="true"
