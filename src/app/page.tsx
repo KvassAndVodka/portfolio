@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AboutSection from "@/components/AboutSection";
 import ContactForm from "@/components/ContactForm";
 import ProjectGallery from "@/components/ProjectGallery";
 import RecentNotesSection from "@/components/RecentNotesSection";
@@ -53,6 +54,8 @@ export default async function Home() {
       </CloudField>
 
       <TechnologyStack gitActivity={gitActivity} />
+
+      <AboutSection />
 
       <RecentNotesSection notes={recentNotes} totalCount={allPosts.length} />
 
