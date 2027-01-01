@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { FaArrowUpRightFromSquare } from "react-icons/fa6";
 import { SiGithub } from "react-icons/si";
-import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { armReveal, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import type { GitActivitySnapshot } from "@/lib/gitActivity";
 import fallbackActivity from "@/lib/gitActivity.json";
 import { siteConfig } from "@/lib/seo";
@@ -80,15 +80,21 @@ export default function GitActivityBand({ activity = fallbackActivity }: Readonl
     () => {
       const root = ref.current;
       if (!root || prefersReducedMotion()) return;
-      const timeline = gsap.timeline({ scrollTrigger: { trigger: root, start: "top 80%", once: true } });
-      // The press-sheet print-in from the admin desk's DotsReveal: one clip tween, not one per dot.
-      timeline.fromTo(root.querySelector("[data-dots]"), { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 1.1, ease: "power2.out", clearProps: "clipPath" });
-      root.querySelectorAll<HTMLElement>("[data-count]").forEach((element) => {
-        const target = Number(element.dataset.count);
-        const counter = { value: 0 };
-        timeline.to(counter, { value: target, duration: 1.2, ease: "power2.out", onUpdate: () => { element.textContent = number(Math.round(counter.value)); } }, 0.2);
-      });
-      timeline.fromTo(root.querySelector("[data-private-bar]"), { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "power2.out", clearProps: "clipPath" }, 0.3);
+      return armReveal(
+        root,
+        () => {
+          const timeline = gsap.timeline({ scrollTrigger: { trigger: root, start: "top 80%", once: true } });
+          // The press-sheet print-in from the admin desk's DotsReveal: one clip tween, not one per dot.
+          timeline.fromTo(root.querySelector("[data-dots]"), { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 1.1, ease: "power2.out", clearProps: "clipPath" });
+          root.querySelectorAll<HTMLElement>("[data-count]").forEach((element) => {
+            const target = Number(element.dataset.count);
+            const counter = { value: 0 };
+            timeline.to(counter, { value: target, duration: 1.2, ease: "power2.out", onUpdate: () => { element.textContent = number(Math.round(counter.value)); } }, 0.2);
+          });
+          timeline.fromTo(root.querySelector("[data-private-bar]"), { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "power2.out", clearProps: "clipPath" }, 0.3);
+        },
+        ref,
+      );
     },
     { scope: ref },
   );

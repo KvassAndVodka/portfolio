@@ -12,7 +12,7 @@ import { FaArrowDown, FaArrowUpRightFromSquare, FaGithub, FaLinkedinIn } from "r
 
 import PostcardStamp from "@/components/PostcardStamp";
 import { claimWheel } from "@/components/SmoothScroll";
-import { gsap, prefersReducedMotion, ScrollTrigger, SplitText, useGSAP } from "@/lib/gsap";
+import { gsap, isTallNonScrollingViewport, prefersReducedMotion, ScrollTrigger, SplitText, useGSAP } from "@/lib/gsap";
 import { getLenis } from "@/lib/lenis";
 import { siteConfig } from "@/lib/seo";
 
@@ -306,7 +306,7 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
   // scroll timeline owns. Content stays readable without it.
   useGSAP(
     () => {
-      if (prefersReducedMotion()) return;
+      if (prefersReducedMotion() || isTallNonScrollingViewport()) return;
       const name = SplitText.create(".postcard-name", { type: "lines", mask: "lines" });
       gsap
         .timeline({ defaults: { ease: "outExpo" } })
@@ -341,9 +341,9 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
     { scope: rootRef },
   );
 
-  // Create the map once; reduced motion keeps the page as a plain, readable column.
+  // Create the map once; reduced motion or tall non-scrolling viewports keep the plain column.
   useEffect(() => {
-    if (prefersReducedMotion() || !mapRef.current) {
+    if (prefersReducedMotion() || isTallNonScrollingViewport() || !mapRef.current) {
       // Set from an effect: it depends on the visitor's settings, which the server can't know.
       setMode("static");
       return;
@@ -353,15 +353,15 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
     weakGpu.current = !lite.current && hasIntegratedGpu();
 
     void (async () => {
-      const maplibre = await import("maplibre-gl");
-      // maplibre-gl 6 can't find its worker inside a bundle; this reference makes Turbopack emit the file.
-      maplibre.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-      if (cancelled || !mapRef.current) return;
-      const theme = readTheme();
-      styledDark.current = theme.dark;
-      const overlook = overlookFor(places);
-
       try {
+        const maplibre = await import("maplibre-gl");
+        // maplibre-gl 6 can't find its worker inside a bundle; this reference makes Turbopack emit the file.
+        maplibre.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+        if (cancelled || !mapRef.current) return;
+        const theme = readTheme();
+        styledDark.current = theme.dark;
+        const overlook = overlookFor(places);
+
         const map = new maplibre.Map({
           container: mapRef.current,
           style: await buildMapStyle(theme, lite.current),

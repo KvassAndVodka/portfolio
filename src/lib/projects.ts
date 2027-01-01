@@ -98,10 +98,6 @@ export async function getProjects(): Promise<Project[]> {
 
 
 export async function getProject(slug: string): Promise<Project | null> {
-    try {
-        const projects = await getProjectsStrict();
-        return projects.find((project) => project.slug === slug) ?? null;
-    } catch {
-        return null;
-    }
+    const projects = await getProjectsStrict();
+    return projects.find((project) => project.slug === slug) ?? null;
 }
