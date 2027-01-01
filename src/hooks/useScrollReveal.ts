@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 
-import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { armReveal, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 
 type RevealOptions = Readonly<{
   /** Animate these descendants (with a stagger) instead of the element itself. */
@@ -33,13 +33,19 @@ export default function useScrollReveal<T extends HTMLElement>({
       const element = ref.current;
       if (!element || prefersReducedMotion()) return;
 
-      gsap.from(targets ? element.querySelectorAll(targets) : element, {
-        ...from,
-        stagger,
-        delay,
-        ...(duration ? { duration } : {}),
-        scrollTrigger: { trigger: element, start, once: true },
-      });
+      return armReveal(
+        element,
+        () => {
+          gsap.from(targets ? element.querySelectorAll(targets) : element, {
+            ...from,
+            stagger,
+            delay,
+            ...(duration ? { duration } : {}),
+            scrollTrigger: { trigger: element, start, once: true },
+          });
+        },
+        ref,
+      );
     },
     { scope: ref },
   );

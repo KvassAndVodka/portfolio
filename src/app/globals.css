@@ -4164,6 +4164,63 @@ a.story-place-organization:hover {
   visibility: hidden;
 }
 
+/* Very tall narrow viewports (e.g. non-scrolling full-page renderers) get the static column before JS runs. */
+@media (min-height: 1600px) and (max-aspect-ratio: 1/3) {
+  .story:not([data-mode="static"]) {
+    height: auto;
+    margin-top: 0;
+  }
+
+  .story:not([data-mode="static"]) .story-stage {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+
+  .story:not([data-mode="static"]) .story-overlay {
+    position: static;
+    pointer-events: auto;
+  }
+
+  .story:not([data-mode="static"]) :is(.story-intro, .story-places) {
+    position: static;
+  }
+
+  .story:not([data-mode="static"]) .story-intro {
+    inset: auto;
+    display: block;
+    padding-top: 1.5rem;
+  }
+
+  .story:not([data-mode="static"]) .story-places {
+    width: min(100%, 65.25rem);
+    margin: 2rem auto 0;
+  }
+
+  .story:not([data-mode="static"]) .story-places ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .story:not([data-mode="static"]) .story-place {
+    grid-area: auto;
+    align-self: auto;
+  }
+
+  .story:not([data-mode="static"])
+    :is(.story-map, .story-cloud, .story-haze, .story-wash, .story-plate, .story-rail, .story-scroll-cue, .story-skip) {
+    display: none;
+  }
+
+  .story[data-mode="loading"] .story-places {
+    visibility: visible;
+  }
+
+  .story:not([data-mode="static"]) + .cloud-field {
+    min-height: 0;
+    margin-top: 0;
+  }
+}
+
 /* 404 and error pages: copy on blank paper, a torn contour map behind it (TornMap). */
 .status-page {
   position: relative;

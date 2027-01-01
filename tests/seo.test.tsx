@@ -15,7 +15,8 @@ import {
   submitIndexNow,
   urlsForPost,
 } from "@/lib/indexnow";
-import { buildLlmsTxt } from "@/lib/llms";
+import { buildLlmsTxt, llmsTxtResponse } from "@/lib/llms";
+import robots from "@/app/robots";
 import { breadcrumbJsonLd, createPageMetadata, serializeJsonLd } from "@/lib/seo";
 import { buildSitemap } from "@/lib/sitemap";
 
@@ -253,4 +254,18 @@ test("urlsForPost covers canonical paths, index pages, and renamed slugs", () =>
     urlsForPost({ slug: "shipping-notes", type: PostType.BLOG }),
     ["/", "/notes", "/notes/shipping-notes"],
   );
+});
+
+test("robots allows public pages and media assets while disallowing private API routes", () => {
+  const config = robots();
+  const rule = Array.isArray(config.rules) ? config.rules[0] : config.rules;
+
+  assert.deepEqual(rule.allow, ["/", "/api/media/"]);
+  assert.deepEqual(rule.disallow, ["/admin", "/auth", "/api"]);
+});
+
+test("llms.txt responses send X-Robots-Tag: noindex", () => {
+  const response = llmsTxtResponse("test");
+  assert.equal(response.headers.get("X-Robots-Tag"), "noindex");
+  assert.equal(response.headers.get("Content-Type"), "text/markdown; charset=utf-8");
 });

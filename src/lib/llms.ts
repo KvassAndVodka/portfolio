@@ -54,5 +54,10 @@ function projectSection(project: LlmsProject, url: string) {
 }
 
 export function llmsTxtResponse(body: string) {
-  return new Response(body, { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      "X-Robots-Tag": "noindex",
+    },
+  });
 }

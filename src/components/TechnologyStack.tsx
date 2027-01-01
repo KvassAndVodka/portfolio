@@ -23,7 +23,7 @@ import {
 import { useRef, useState } from "react";
 import { FaChevronDown } from "react-icons/fa6";
 
-import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { armReveal, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 
 import GitActivityBand from "./GitActivityBand";
 import type { GitActivitySnapshot } from "@/lib/gitActivity";
@@ -182,12 +182,19 @@ export default function TechnologyStack({ gitActivity }: Readonly<{ gitActivity?
     () => {
       const root = ref.current;
       if (!root || prefersReducedMotion()) return;
-      root.querySelectorAll<HTMLElement>("[data-area]").forEach((card, index) => {
-        gsap
-          .timeline({ scrollTrigger: { trigger: card, start: "top 88%", once: true } })
-          .from(card, { y: 28, autoAlpha: 0, duration: 0.8, delay: (index % 3) * 0.08 })
-          .from(card.querySelectorAll("[data-tool]"), { y: 10, autoAlpha: 0, stagger: 0.04, duration: 0.5 }, 0.25);
-      });
+      const cleanups = Array.from(root.querySelectorAll<HTMLElement>("[data-area]"), (card, index) =>
+        armReveal(
+          card,
+          () => {
+            gsap
+              .timeline({ scrollTrigger: { trigger: card, start: "top 88%", once: true } })
+              .from(card, { y: 28, autoAlpha: 0, duration: 0.8, delay: (index % 3) * 0.08 })
+              .from(card.querySelectorAll("[data-tool]"), { y: 10, autoAlpha: 0, stagger: 0.04, duration: 0.5 }, 0.25);
+          },
+          card,
+        ),
+      );
+      return () => cleanups.forEach((cleanup) => cleanup());
     },
     { scope: ref },
   );
