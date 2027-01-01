@@ -4179,7 +4179,12 @@ a.story-place-organization:hover {
 
   .story:not([data-mode="static"]) .story-overlay {
     position: static;
+    height: auto;
     pointer-events: auto;
+  }
+
+  .story:not([data-mode="static"]) .story-frame {
+    height: auto;
   }
 
   .story:not([data-mode="static"]) :is(.story-intro, .story-places) {
@@ -4213,6 +4218,24 @@ a.story-place-organization:hover {
 
   .story[data-mode="loading"] .story-places {
     visibility: visible;
+  }
+
+  /* Safety net in case GSAP wrote inline hiding styles before a renderer stretched the viewport. */
+  .story:not([data-mode="static"])
+    :is(
+      .story-intro,
+      .story-places,
+      .story-places-heading,
+      .story-place,
+      .story-place-index,
+      .story-place-organization,
+      .story-place-detail,
+      .story-place-meta,
+      .story-char
+    ) {
+    opacity: 1 !important; /* NOSONAR: tall non-scrolling viewports must override GSAP inline autoAlpha */
+    visibility: visible !important; /* NOSONAR: tall non-scrolling viewports must override GSAP inline visibility */
+    transform: none !important; /* NOSONAR: tall non-scrolling viewports must override GSAP inline transforms */
   }
 
   .story:not([data-mode="static"]) + .cloud-field {
