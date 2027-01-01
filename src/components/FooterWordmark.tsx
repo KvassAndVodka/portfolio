@@ -72,12 +72,12 @@ export default function FooterWordmark() {
 
   return (
     <p className="site-footer-wordmark" ref={ref} aria-hidden="true">
-      <span className="wordmark-coords" ref={coordsRef}>
+      <span className="wordmark-coords" ref={coordsRef} data-nosnippet>
         PLOT · N 08°29′00″ E 124°38′00″
       </span>
       <span className="wordmark-datum" />
       <span className="wordmark-beam" />
-      <span className="site-footer-name">
+      <span className="site-footer-name" data-nosnippet>
         {WORDMARK_GLYPHS.map((glyph) =>
           glyph.char === " " ? (
             <span className="wordmark-space" key={glyph.id}>
@@ -92,7 +92,7 @@ export default function FooterWordmark() {
           ),
         )}
       </span>
-      <span className="site-footer-dot">
+      <span className="site-footer-dot" data-nosnippet>
         .<span className="wordmark-ping" />
       </span>
     </p>

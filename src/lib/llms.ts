@@ -12,7 +12,7 @@ export function buildLlmsTxt(projects: LlmsProject[], posts: LlmsPost[], full = 
   const lines = [
     `# ${siteConfig.name}`,
     "",
-    `> ${siteConfig.description} Based in Cagayan de Oro, Philippines.`,
+    `> ${siteConfig.description}`,
     "",
     `- Website: ${absoluteUrl("/")}`,
     `- Resume: ${absoluteUrl("/resume.pdf")}`,

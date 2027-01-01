@@ -1,7 +1,7 @@
 /** The CDO stamp shared by the hero postcard and the contact card (styles: .postcard-stamp). */
 export default function PostcardStamp() {
   return (
-    <div className="postcard-stamp" aria-hidden="true">
+    <div className="postcard-stamp" aria-hidden="true" data-nosnippet>
       <div className="postcard-stamp-face">
         <span className="postcard-stamp-top">
           <span>Pilipinas</span>
