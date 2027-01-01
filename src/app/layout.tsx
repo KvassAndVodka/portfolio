@@ -122,7 +122,7 @@ export default function RootLayout({
           href="#main-content"
           className="fixed left-4 top-4 z-50 -translate-y-24 rounded-[0.75rem] bg-[var(--foreground)] px-4 py-3 text-sm font-semibold text-[var(--background)] focus:translate-y-0"
         >
-          Skip to content
+          <span data-nosnippet>Skip to content</span>
         </a>
         <NextLoader />
         <AnalyticsTracker />

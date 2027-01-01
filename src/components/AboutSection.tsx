@@ -111,6 +111,7 @@ function TypographicBackdrop({ hoveredShort }: Readonly<{ hoveredShort: string |
   return (
     <div
       aria-hidden="true"
+      data-nosnippet
       className="pointer-events-none absolute inset-0 overflow-hidden select-none"
     >
       <div

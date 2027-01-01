@@ -16,7 +16,7 @@ export const siteConfig = {
   name: "Javier Raut",
   title: "Javier Raut | Software Engineer",
   description:
-    "Software engineer building dependable products, data systems, infrastructure, and operational tools.",
+    "Javier Raut is a software engineer in Cagayan de Oro, Philippines, building GIS mapping platforms, data systems, local-first AI, and web infrastructure.",
   origin: getSiteOrigin(),
   locale: "en_US",
   email: "mailto:javier.raut@gmail.com",

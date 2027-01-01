@@ -96,8 +96,10 @@ export default function AsciiPlate({ pattern, run = false, cols = 76, rows = 38,
   }, [finished, run]);
 
   return (
-    <pre ref={ref} aria-hidden="true" data-nosnippet className={`w-fit select-none font-mono leading-[1.05] ${className}`} style={color ? { color } : undefined}>
-      {finished}
-    </pre>
+    <div data-nosnippet>
+      <pre ref={ref} aria-hidden="true" className={`w-fit select-none font-mono leading-[1.05] ${className}`} style={color ? { color } : undefined}>
+        {finished}
+      </pre>
+    </div>
   );
 }

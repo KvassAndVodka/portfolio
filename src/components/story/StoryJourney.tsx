@@ -1161,14 +1161,14 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
               <article className="postcard">
                 <div className="postcard-photo">
                   <span className="postcard-photo-fill" aria-hidden="true" />
-                  <p className="postcard-place">Northern Mindanao</p>
-                  <p className="postcard-figure">{mapFacts(places).position}</p>
+                  <p className="postcard-place"><span data-nosnippet>Northern Mindanao</span></p>
+                  <p className="postcard-figure"><span data-nosnippet>{mapFacts(places).position}</span></p>
                   <svg className="postcard-contours" viewBox="0 0 470 564" preserveAspectRatio="xMinYMax slice" aria-hidden="true">
                     {CONTOUR_RINGS.map((ring, index) => (
                       <path d={ring} key={ring} strokeWidth={index % 5 === 4 ? 2 : 1.2} />
                     ))}
                   </svg>
-                  <div className="postcard-legend" aria-hidden="true">
+                  <div className="postcard-legend" aria-hidden="true" data-nosnippet>
                     <span className="postcard-north">
                       N
                       <svg viewBox="0 0 18 26">
@@ -1242,7 +1242,7 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
 
             <p className="story-scroll-cue" aria-hidden="true">
               <FaArrowDown />
-              Scroll to travel
+              <span data-nosnippet>Scroll to travel</span>
             </p>
 
             <button
@@ -1250,12 +1250,12 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
               className="story-skip"
               onClick={() => skipToWork.current?.()}
             >
-              Skip to projects
+              <span data-nosnippet>Skip to projects</span>
               <FaArrowDown aria-hidden="true" />
             </button>
 
             {/* The overview's map title, set like a brutalist plate: huge type, hard rules, a data strip. */}
-            <div className="story-plate" aria-hidden="true">
+            <div className="story-plate" aria-hidden="true" data-nosnippet>
               <p className="story-plate-head">
                 <span>Fig. 01 — Experience</span>
                 <span>{mapFacts(places).position}</span>
