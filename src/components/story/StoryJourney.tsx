@@ -12,7 +12,7 @@ import { FaArrowDown, FaArrowUpRightFromSquare, FaGithub, FaLinkedinIn } from "r
 
 import PostcardStamp from "@/components/PostcardStamp";
 import { claimWheel } from "@/components/SmoothScroll";
-import { gsap, isTallNonScrollingViewport, prefersReducedMotion, ScrollTrigger, SplitText, useGSAP } from "@/lib/gsap";
+import { gsap, isTallNonScrollingViewport, prefersReducedMotion, ScrollTrigger, SplitText, TALL_VIEWPORT, useGSAP } from "@/lib/gsap";
 import { getLenis } from "@/lib/lenis";
 import { siteConfig } from "@/lib/seo";
 
@@ -306,7 +306,7 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
   // scroll timeline owns. Content stays readable without it.
   useGSAP(
     () => {
-      if (prefersReducedMotion() || isTallNonScrollingViewport()) return;
+      if (mode === "static" || prefersReducedMotion() || isTallNonScrollingViewport()) return;
       const name = SplitText.create(".postcard-name", { type: "lines", mask: "lines" });
       gsap
         .timeline({ defaults: { ease: "outExpo" } })
@@ -326,7 +326,11 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
         )
         // Grows from the feet up, anchored to the panel's bottom edge, so it never pokes out below the card.
         .from(".postcard-portrait", { scale: 0.9, transformOrigin: "50% 100%", autoAlpha: 0, duration: 1.1 }, 0.6)
-        .from(name.lines, { yPercent: 105, duration: 0.9, stagger: 0.1, ease: "power4.out" }, 0.55)
+        .from(
+          name.lines,
+          { yPercent: 105, duration: 0.9, stagger: 0.1, ease: "power4.out", onComplete: () => name.revert() },
+          0.55,
+        )
         .from(
           [".postcard-place", ".postcard-figure", ".postcard-legend"],
           { y: 10, autoAlpha: 0, duration: 0.6, stagger: 0.08 },
@@ -338,8 +342,38 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
         .from(".postcard-stamp", { scale: 1.5, rotate: -14, autoAlpha: 0, duration: 0.55, ease: "back.out(2.2)" }, 1.15);
       return () => name.revert();
     },
-    { scope: rootRef },
+    { dependencies: [mode === "static"], scope: rootRef, revertOnUpdate: true },
   );
+
+  const destroyStage = () => {
+    traffic.current?.destroy();
+    traffic.current = null;
+    cloud.current?.destroy();
+    cloud.current = null;
+    markers.current.forEach((marker) => marker.remove());
+    markers.current = [];
+    mapInstance.current?.remove();
+    mapInstance.current = null;
+  };
+
+  // Switch to the static column if a non-scrolling renderer stretches the viewport after mount.
+  useEffect(() => {
+    const query = window.matchMedia(TALL_VIEWPORT);
+    const onChange = () => {
+      if (query.matches) setMode("static");
+    };
+    onChange();
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  // Tear down WebGL resources and refresh downstream triggers once switched to static mode.
+  useEffect(() => {
+    if (mode !== "static") return;
+    destroyStage();
+    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(frame);
+  }, [mode]);
 
   // Create the map once; reduced motion or tall non-scrolling viewports keep the plain column.
   useEffect(() => {
@@ -352,19 +386,28 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
     lite.current = isLiteDevice();
     weakGpu.current = !lite.current && hasIntegratedGpu();
 
+    const shouldAbort = () => {
+      if (cancelled || !mapRef.current) return true;
+      if (!isTallNonScrollingViewport()) return false;
+      setMode("static");
+      return true;
+    };
+
     void (async () => {
       try {
         const maplibre = await import("maplibre-gl");
         // maplibre-gl 6 can't find its worker inside a bundle; this reference makes Turbopack emit the file.
         maplibre.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-        if (cancelled || !mapRef.current) return;
+        if (shouldAbort()) return;
         const theme = readTheme();
         styledDark.current = theme.dark;
         const overlook = overlookFor(places);
+        const style = await buildMapStyle(theme, lite.current);
+        if (shouldAbort()) return;
 
         const map = new maplibre.Map({
-          container: mapRef.current,
-          style: await buildMapStyle(theme, lite.current),
+          container: mapRef.current!,
+          style,
           center: [overlook.lng, overlook.lat],
           zoom: overlook.zoom,
           pitch: lite.current ? 0 : overlook.pitch,
@@ -418,11 +461,11 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
 
         // Not "load": that waits for every tile and font, which the always-moving camera may never allow.
         map.once("style.load", () => {
-          if (cancelled) return;
+          if (cancelled || !mapInstance.current || isTallNonScrollingViewport()) return;
           limitDetail(map);
           styledTerrain.current = map.getTerrain();
           createTraffic(map, carCount(), carColors(theme)).then((created) => {
-            if (cancelled) return created.destroy();
+            if (cancelled || !mapInstance.current || isTallNonScrollingViewport()) return created.destroy();
             traffic.current = created;
           }).catch(console.error);
           setMapReady(true);
@@ -432,7 +475,7 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
         const cloudScale = lite.current ? 0.75 : 1;
         cloud.current = canvas ? createCloud(canvas, cloudScale) : null;
         cloud.current?.setColors(cloudColors(theme));
-        setMode("live");
+        setMode((current) => (current === "static" || isTallNonScrollingViewport() ? "static" : "live"));
       } catch (error) {
         // No WebGL or no tiles: fall back to the plain column, which already has all the content.
         console.warn("Story map unavailable; showing the static layout.", error);
@@ -442,10 +485,7 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
 
     return () => {
       cancelled = true;
-      cloud.current?.destroy();
-      markers.current.forEach((marker) => marker.remove());
-      mapInstance.current?.remove();
-      mapInstance.current = null;
+      destroyStage();
     };
     // The map is built once; theme changes are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1096,7 +1136,7 @@ export default function StoryJourney({ places }: Readonly<{ places: readonly Sto
         window.removeEventListener("resize", handleResize);
       };
     },
-    { dependencies: [mode], scope: rootRef },
+    { dependencies: [mode], scope: rootRef, revertOnUpdate: true },
   );
 
   const currentRoles = places.filter((place) => place.current);
